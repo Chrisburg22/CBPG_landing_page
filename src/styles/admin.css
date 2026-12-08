@@ -1333,3 +1333,25 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
 @media (max-width: 719px) {
   .bloque:not(.bloque--corto) .bloque__s { display: none; }
 }
+
+/* ---------- Confirmación de cobro ---------- */
+.confirmar {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+.confirmar::backdrop { background: rgb(30 26 20 / 0.5); }
+.confirmar h2 { margin: 0 0 6px; font-size: 22px; }
+.confirmar__intro { margin: 0 0 20px; color: var(--ink-soft); font-size: 15px; }
+.confirmar__datos { margin: 0; display: flex; flex-direction: column; }
+.confirmar__datos div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.confirmar__datos dt { color: var(--ink-soft); flex: none; }
+.confirmar__datos dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.confirmar__total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 4px; padding: 16px 0; border-top: 2px solid var(--ink); }
+.confirmar__total b { font-size: 28px; }
+.confirmar__acciones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 480px) { .confirmar__acciones .btn { flex: 1; } }

@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 8ae276818a00
-actualizado: 2026-11-04
+hash: 547595bd7c21
+actualizado: 2026-12-07
 tags:
   - proyecto
   - generado
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **319 archivos** en las carpetas del proyecto.
+- **217 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -26,7 +26,6 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `design/` | 54 |
 | `docs/` | 21 |
 | `e2e/` | 23 |
-| `presentacion/` | 102 |
 | `public/` | 11 |
 | `scripts/` | 8 |
 | `src/` | 91 |
