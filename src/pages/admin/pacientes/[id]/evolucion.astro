@@ -3,6 +3,7 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { obtener } from '@/lib/pacientes';
 import { actualizarNota, borrarNota, crearNota, listarNotas, type DatosNota } from '@/lib/expediente';
 import { esFecha } from '@/lib/historia-clinica';
+import { INDICACIONES_RAPIDAS, PROCEDIMIENTOS_RAPIDOS } from '@/config/evolucion';
 import { fechaLarga, hoyEnMexico } from '@/lib/formato';
 import type { NotaEvolucion, Paciente } from '@/lib/supabase/tipos';
 
@@ -102,6 +103,9 @@ const MENSAJES: Record<string, string> = {
             </div>
             <div class="field field--ancho">
               <label for="procedimientos">Procedimientos realizados</label>
+            <div class="chips-rapidos" role="group" aria-label="Frases rápidas" data-chips-de="procedimientos">
+              {PROCEDIMIENTOS_RAPIDOS.map((t) => <button class="chip-rapido" type="button" data-frase={t}>{t}</button>)}
+            </div>
               <textarea id="procedimientos" name="procedimientos" rows="3" maxlength="4000"></textarea>
             </div>
             <div class="field field--ancho">
@@ -110,6 +114,9 @@ const MENSAJES: Record<string, string> = {
             </div>
             <div class="field field--ancho">
               <label for="indicaciones">Indicaciones al paciente</label>
+            <div class="chips-rapidos" role="group" aria-label="Frases rápidas" data-chips-de="indicaciones">
+              {INDICACIONES_RAPIDAS.map((t) => <button class="chip-rapido" type="button" data-frase={t}>{t}</button>)}
+            </div>
               <textarea id="indicaciones" name="indicaciones" rows="2" maxlength="4000"></textarea>
             </div>
           </div>
@@ -193,6 +200,18 @@ const MENSAJES: Record<string, string> = {
   <script is:inline>
     (() => {
       const modal = document.getElementById('modal-borrar-nota');
+      // Frases rápidas: agregan su texto al cuadro, separado por una línea.
+      for (const grupo of document.querySelectorAll('[data-chips-de]')) {
+        const caja = document.getElementById(grupo.dataset.chipsDe);
+        for (const b of grupo.querySelectorAll('[data-frase]')) {
+          b.addEventListener('click', () => {
+            if (!caja) return;
+            caja.value = caja.value.trim() ? `${caja.value.trim()}\n${b.dataset.frase}` : b.dataset.frase;
+            caja.focus();
+          });
+        }
+      }
+
       for (const b of document.querySelectorAll('[data-eliminar-nota]')) {
         b.addEventListener('click', () => {
           document.getElementById('modal-borrar-nota-id').value = b.dataset.nota;

@@ -5,6 +5,7 @@
  * contenido. Mismo patrón que `pacientes.ts` (cliente de sesión + RLS).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { armarSugerencias } from './historia-clinica';
 import type {
   Consentimiento,
   Database,
@@ -188,4 +189,20 @@ export async function resumenExpediente(
     notas: n.count ?? 0,
     ultimaNota: n.data?.[0]?.fecha ?? null,
   };
+}
+
+/**
+ * Sugerencias para «Dr. que lo remite», colonia y municipio: lo que ya se capturó
+ * en otras historias. Solo lee `datos`; nada de esto sale del servidor.
+ */
+export async function sugerenciasHistoria(
+  supabase: Cliente
+): Promise<ReturnType<typeof armarSugerencias>> {
+  const { data, error } = await supabase
+    .from('historias_clinicas')
+    .select('datos')
+    .order('actualizado_en', { ascending: false })
+    .limit(500);
+  if (error) throw new Error(`No se pudieron leer las sugerencias: ${error.message}`);
+  return armarSugerencias((data ?? []).map((f) => f.datos));
 }

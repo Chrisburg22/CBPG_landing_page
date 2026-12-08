@@ -139,7 +139,7 @@ test.describe('Recepción, con cuenta real', () => {
     // ...y agendar. Lo que no ve es el botón de convertir: eso crea una ficha.
     await expect(page.getByRole('link', { name: 'Convertir en paciente' })).toHaveCount(0);
     await page.getByRole('link', { name: '+ Agendar' }).click();
-    await expect(page.getByLabel('Nombre de quien viene')).toHaveValue(nombre);
+    await expect(page.getByLabel('Nombre del paciente')).toHaveValue(nombre);
 
     await limpiar(nombre);
   });
