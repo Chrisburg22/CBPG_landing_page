@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 8ae276818a00
-actualizado: 2026-11-04
+hash: 5e9a36475ad7
+actualizado: 2026-12-07
 tags:
   - proyecto
   - generado
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **319 archivos** en las carpetas del proyecto.
+- **219 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -26,10 +26,9 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `design/` | 54 |
 | `docs/` | 21 |
 | `e2e/` | 23 |
-| `presentacion/` | 102 |
 | `public/` | 11 |
 | `scripts/` | 8 |
-| `src/` | 91 |
+| `src/` | 93 |
 | `supabase/` | 8 |
 
 Archivos sueltos en la raíz:
@@ -44,15 +43,15 @@ Archivos sueltos en la raíz:
 | `src/components/` | 18 |
 | `src/config/` | 1 |
 | `src/layouts/` | 3 |
-| `src/lib/` | 23 |
-| `src/pages/` | 28 |
+| `src/lib/` | 24 |
+| `src/pages/` | 29 |
 | `src/scripts/` | 1 |
 | `src/styles/` | 5 |
 | `src/types/` | 1 |
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (203) · `cobranza.ts` (106) · `contacto-directo.ts` (77) · `formato.ts` (133) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (316) · `pagos.ts` (290) · `panel.ts` (39) · `roles.ts` (62) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (203) · `cobranza.ts` (106) · `contacto-directo.ts` (77) · `formato.ts` (133) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (316) · `pagos.ts` (290) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (62) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 

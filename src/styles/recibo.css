@@ -24,6 +24,31 @@
   gap: 12px;
 }
 
+.recibo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.recibo-estado {
+  max-width: 760px;
+  margin: 0 auto 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--teal-100);
+  color: var(--teal-800);
+  font-size: 14px;
+}
+
+.recibo-estado[hidden] {
+  display: none;
+}
+
+.recibo-estado--error {
+  background: #fbeaea;
+  color: var(--bad-700);
+}
+
 .recibo-hoja {
   max-width: 760px;
   margin: 0 auto;
@@ -326,7 +351,8 @@
     font-size: 11pt;
   }
 
-  .recibo-barra {
+  .recibo-barra,
+  .recibo-estado {
     display: none;
   }
 
