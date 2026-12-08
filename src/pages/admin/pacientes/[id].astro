@@ -5,7 +5,7 @@ import { aTelefono, aWhatsapp } from '@/lib/contacto-directo';
 import { aWhatsappCobro, registrarRecordatorio, ultimoPorCuota } from '@/lib/cobranza';
 import { porPaciente as citasDelPaciente } from '@/lib/citas';
 import { actualizar, esEstadoPaciente, guardarNotas, obtener } from '@/lib/pacientes';
-import { cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
+import { borrar as borrarPago, cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
 import { asignar, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
 import SelectorConsultorios from '@/components/admin/SelectorConsultorios.astro';
 import { dinero, fechaCorta, haceCuanto, iniciales } from '@/lib/formato';
@@ -56,6 +56,12 @@ if (Astro.request.method === 'POST') {
       await asignar(supabase, id, datos.getAll('consultorio').map(String));
     } else if (accion === 'notas') {
       await guardarNotas(supabase, id, String(datos.get('notas') ?? ''));
+    } else if (accion === 'borrar_pago') {
+      // Un pago mal tecleado hay que poder quitarlo. RLS solo deja borrar a la
+      // doctora; la cuota que cubría vuelve a quedar pendiente.
+      const pagoId = String(datos.get('pago') ?? '');
+      if (pagoId) await borrarPago(supabase, pagoId);
+      return Astro.redirect(`${Astro.url.pathname}?guardado=1#pagos`, 303);
     } else if (accion === 'recordatorio') {
       // La aplicación no manda el mensaje: lo manda la doctora desde su
       // teléfono. Lo único que se registra es que lo dio por enviado.
@@ -495,7 +501,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                         <th>Concepto</th>
                         <th>Fecha</th>
                         <th class="tabla__num">Monto</th>
-                        <th><span class="visualmente-oculto">Recibo</span></th>
+                        <th><span class="visualmente-oculto">Acciones</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -508,9 +514,20 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                           <td class="tabla__fecha tabla__meta">{fechaCorta(g.pagado_el)}</td>
                           <td class="tabla__num">{dinero(g.monto)}</td>
                           <td class="tabla__accion">
-                            <a class="btn--enlace" href={`/admin/pagos/recibo/${g.id}`}>
-                              Recibo
-                            </a>
+                            <div class="acciones">
+                              <a class="btn--enlace" href={`/admin/pagos/recibo/${g.id}`}>
+                                Recibo
+                              </a>
+                              {/* La confirmación la pide el navegador; sin JavaScript
+                                  el botón borra directo, mejor que no poder corregir. */}
+                              <form method="post" data-confirmar={`¿Quitar el pago de ${dinero(g.monto)}?`}>
+                                <input type="hidden" name="accion" value="borrar_pago" />
+                                <input type="hidden" name="pago" value={g.id} />
+                                <button class="btn--enlace" type="submit" style="color: var(--ink-soft)">
+                                  Quitar
+                                </button>
+                              </form>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -635,4 +652,12 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
       </>
     )
   }
+
+  <script is:inline>
+    for (const form of document.querySelectorAll('[data-confirmar]')) {
+      form.addEventListener('submit', (e) => {
+        if (!confirm(form.dataset.confirmar)) e.preventDefault();
+      });
+    }
+  </script>
 </AdminLayout>
