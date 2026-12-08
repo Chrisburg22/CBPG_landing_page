@@ -32,7 +32,9 @@ export function cerrarPop(devolverFoco = false) {
   abierta?.cerrar(devolverFoco);
 }
 
-export function abrirPop(o: OpcionesPop): Pop {
+export function abrirPop(o: OpcionesPop): Pop | null {
+  // Un campo oculto (dentro de un <details> plegado, por ejemplo) no tiene dónde anclarse.
+  if (o.ancla.getClientRects().length === 0) return null;
   cerrarPop();
 
   const el = document.createElement('div');

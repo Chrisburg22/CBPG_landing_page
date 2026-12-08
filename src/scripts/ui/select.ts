@@ -245,7 +245,6 @@ export function mejorarSelect(sel: HTMLSelectElement) {
       if (n && !n.item.deshabilitada && n !== activa) activar(n, false);
     });
 
-    trigger.setAttribute('aria-expanded', 'true');
     pop = abrirPop({
       ancla: trigger,
       contenido: caja,
@@ -257,6 +256,8 @@ export function mejorarSelect(sel: HTMLSelectElement) {
         cerradoEn = performance.now();
       },
     });
+    if (!pop) return;
+    trigger.setAttribute('aria-expanded', 'true');
     const actual = nodos.find((n) => n.item.valor === sel.value && !n.item.deshabilitada);
     activar(actual ?? visibles()[0] ?? null);
     foco.focus({ preventScroll: true });

@@ -330,7 +330,6 @@ export function mejorarFecha(input: HTMLInputElement) {
       pintarCuerpo(true);
     });
 
-    trigger.setAttribute('aria-expanded', 'true');
     pintarTodo();
     pop = abrirPop({
       ancla: trigger,
@@ -344,6 +343,8 @@ export function mejorarFecha(input: HTMLInputElement) {
         cerradoEn = performance.now();
       },
     });
+    if (!pop) return;
+    trigger.setAttribute('aria-expanded', 'true');
     pintarCuerpo(true);
   };
 
