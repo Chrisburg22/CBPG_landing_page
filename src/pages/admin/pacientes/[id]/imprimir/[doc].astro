@@ -1,0 +1,252 @@
+---
+/**
+ * Vistas imprimibles del expediente: historia, consentimiento, indicaciones y
+ * notas de evolución. Mismo marco que el recibo (`ReciboLayout`): sin navegación,
+ * la hoja se imprime tal cual se ve. Todo es dato de salud: nada a logs ni a
+ * `set:html`.
+ */
+import ReciboLayout from '@/layouts/ReciboLayout.astro';
+import { obtener } from '@/lib/pacientes';
+import { listarConsentimientos, listarNotas, obtenerHistoria } from '@/lib/expediente';
+import { SECCIONES_HISTORIA } from '@/lib/historia-clinica';
+import { CONSENTIMIENTO } from '@/config/consentimiento';
+import { INDICACIONES } from '@/config/indicaciones';
+import { doctor } from '@/config/site';
+import { fechaLarga } from '@/lib/formato';
+import { diaEnMexico } from '@/lib/tiempo';
+import {
+  ETIQUETA_PARENTESCO,
+  type Consentimiento,
+  type HistoriaClinica,
+  type NotaEvolucion,
+  type Paciente,
+} from '@/lib/supabase/tipos';
+
+export const prerender = false;
+
+const { id, doc } = Astro.params;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DOCS = ['historia', 'consentimiento', 'indicaciones', 'evolucion'] as const;
+type Doc = (typeof DOCS)[number];
+
+const esDoc = (v: unknown): v is Doc => typeof v === 'string' && (DOCS as readonly string[]).includes(v);
+
+let paciente: Paciente | null = null;
+let historia: HistoriaClinica | null = null;
+let consentimiento: Consentimiento | null = null;
+let notas: NotaEvolucion[] = [];
+let fallo: string | null = null;
+
+const supabase = Astro.locals.supabase;
+const valido = !!id && UUID.test(id) && esDoc(doc);
+
+if (valido) {
+  try {
+    paciente = await obtener(supabase, id);
+    if (paciente) {
+      if (doc === 'historia') historia = await obtenerHistoria(supabase, id);
+      if (doc === 'evolucion') notas = (await listarNotas(supabase, id)).slice().reverse();
+      if (doc === 'consentimiento') {
+        const todos = await listarConsentimientos(supabase, id);
+        const pedido = Astro.url.searchParams.get('c') ?? '';
+        consentimiento = (UUID.test(pedido) ? todos.find((c) => c.id === pedido) : null) ?? todos[0] ?? null;
+      }
+    }
+  } catch (e) {
+    console.error('[admin] no se pudo cargar el documento:', e instanceof Error ? e.message : 'desconocido');
+    fallo = 'No pudimos cargar el documento. Vuelve a intentarlo en un momento.';
+  }
+}
+
+if (!valido || (!paciente && !fallo)) Astro.response.status = 404;
+
+const TITULOS: Record<Doc, string> = {
+  historia: 'Historia clínica de ortodoncia',
+  consentimiento: 'Consentimiento informado',
+  indicaciones: 'Indicaciones',
+  evolucion: 'Notas de evolución',
+};
+const titulo = valido ? TITULOS[doc as Doc] : 'Documento';
+const dato = (campo: string): string => {
+  const v = historia?.datos[campo];
+  return typeof v === 'string' && v ? v : '';
+};
+const c = CONSENTIMIENTO;
+---
+
+<ReciboLayout title={`${titulo}${paciente ? ` · ${paciente.nombre}` : ''}`}>
+  <nav class="recibo-barra" aria-label="Acciones del documento">
+    <a class="btn btn--ghost" href={id ? `/admin/pacientes/${id}#expediente` : '/admin/pacientes'}>
+      Volver a la ficha
+    </a>
+    {
+      paciente && (
+        <div class="recibo-acciones">
+          <button class="btn btn--primary" type="button" data-imprimir>Imprimir</button>
+        </div>
+      )
+    }
+  </nav>
+
+  {
+    fallo ? (
+      <div class="recibo-hoja"><p class="recibo-error" role="alert">{fallo}</p></div>
+    ) : !paciente ? (
+      <div class="recibo-hoja">
+        <h1 class="recibo-titulo">Documento no encontrado</h1>
+        <p class="recibo-nota">Ese paciente o ese documento no existe.</p>
+      </div>
+    ) : (
+      <article class="recibo-hoja doc-clinico">
+        <header class="recibo-cabecera">
+          <div class="recibo-marca">
+            <span class="recibo-monograma" aria-hidden="true">{doctor.initials}</span>
+            <div>
+              <p class="recibo-consulta">Dra. {doctor.name}</p>
+              <p class="recibo-especialidad">{doctor.specialty}</p>
+            </div>
+          </div>
+          <div class="recibo-contacto">
+            <p>{doctor.phone}</p>
+            <p>{doctor.schedule}</p>
+          </div>
+        </header>
+
+        <h1 class="recibo-titulo">{titulo}</h1>
+
+        {doc === 'historia' && (
+          <>
+            <dl class="doc-meta">
+              <div><dt>No. expediente</dt><dd>{historia?.no_expediente || '—'}</dd></div>
+              <div><dt>Fecha</dt><dd>{historia ? fechaLarga(historia.fecha) : '—'}</dd></div>
+              <div><dt>Paciente</dt><dd>{paciente.nombre}</dd></div>
+              <div><dt>Teléfono</dt><dd>{paciente.telefono || '—'}</dd></div>
+            </dl>
+            {SECCIONES_HISTORIA.map((s) => (
+              <section class="doc-seccion">
+                <h2>{s.titulo}</h2>
+                <dl class="doc-campos">
+                  {s.campos.map((campo) => (
+                    <div class={campo.tipo === 'area' || campo.ancho ? 'doc-campo doc-campo--ancho' : 'doc-campo'}>
+                      <dt>{campo.etiqueta}</dt>
+                      <dd>{dato(campo.id) || '—'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+            <div class="doc-firmas">
+              <div class="doc-firma">
+                {historia?.firma_tutor ? <img src={historia.firma_tutor} alt="Firma del padre, madre o tutor" /> : <span class="doc-firma__vacia"></span>}
+                <p>Firma padre/madre o tutor</p>
+              </div>
+              <div class="doc-firma">
+                <span class="doc-firma__vacia"></span>
+                <p>C.D.E.O. {doctor.name}</p>
+              </div>
+            </div>
+          </>
+        )}
+
+        {doc === 'consentimiento' && (
+          <>
+            <dl class="doc-meta">
+              <div><dt>Paciente</dt><dd>{paciente.nombre}</dd></div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>{consentimiento ? fechaLarga(diaEnMexico(consentimiento.firmado_en)) : '____________'}</dd>
+              </div>
+            </dl>
+            <section class="doc-seccion"><h2>{c.objetivo.titulo}</h2><p>{c.objetivo.texto}</p></section>
+            <section class="doc-seccion">
+              <h2>{c.riesgos.titulo}</h2>
+              <p>{c.riesgos.intro}</p>
+              <ul>{c.riesgos.items.map((t) => <li>{t}</li>)}</ul>
+            </section>
+            <section class="doc-seccion">
+              <h2>{c.factores.titulo}</h2>
+              <p>{c.factores.intro}</p>
+              <ul>{c.factores.items.map((t) => <li>{t}</li>)}</ul>
+              <p>{c.factores.introBiologicos}</p>
+              <ul>{c.factores.biologicos.map((t) => <li>{t}</li>)}</ul>
+            </section>
+            <section class="doc-seccion">
+              {c.declaracion.map((t) => <p>{t}</p>)}
+              <p>{consentimiento ? (consentimiento.autoriza_imagen ? c.autorizacionImagen : 'No autorizo el uso de fotografías, radiografías ni modelos con fines académicos.') : c.autorizacionImagen}</p>
+              <p><strong>{c.cierre}</strong></p>
+            </section>
+            <div class="doc-firmas">
+              <div class="doc-firma">
+                {consentimiento ? <img src={consentimiento.firma} alt="Firma" /> : <span class="doc-firma__vacia"></span>}
+                <p>
+                  {c.firma}
+                  {consentimiento && (
+                    <>
+                      <br />{consentimiento.firmante_nombre} · {ETIQUETA_PARENTESCO[consentimiento.parentesco]}
+                      <br /><small>Texto v{consentimiento.version_texto}</small>
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+          </>
+        )}
+
+        {doc === 'indicaciones' && (
+          <>
+            <p><strong>{INDICACIONES.saludo}</strong></p>
+            <p>{INDICACIONES.intro}</p>
+            {INDICACIONES.bloques.map((b) => (
+              <section class="doc-seccion">
+                <h2>{b.titulo}</h2>
+                {'intro' in b && b.intro && <p>{b.intro}</p>}
+                {'items' in b && b.items && <ul>{b.items.map((t) => <li>{t}</li>)}</ul>}
+                {'listas' in b && b.listas && b.listas.map((l) => (
+                  <>
+                    <h3>{l.titulo}</h3>
+                    <ul>{l.items.map((t) => <li>{t}</li>)}</ul>
+                  </>
+                ))}
+              </section>
+            ))}
+            <section class="doc-seccion">
+              <h2>{INDICACIONES.recuerda.titulo}</h2>
+              <p>{INDICACIONES.recuerda.texto}</p>
+            </section>
+          </>
+        )}
+
+        {doc === 'evolucion' && (
+          <>
+            <dl class="doc-meta">
+              <div><dt>Paciente</dt><dd>{paciente.nombre}</dd></div>
+            </dl>
+            {notas.length === 0 ? (
+              <p class="recibo-nota">Todavía no hay notas de evolución.</p>
+            ) : (
+              <table class="doc-tabla">
+                <thead>
+                  <tr><th>Fecha</th><th>Procedimientos realizados</th><th>Plan próxima cita</th><th>Indicaciones px</th></tr>
+                </thead>
+                <tbody>
+                  {notas.map((n) => (
+                    <tr>
+                      <td>{fechaLarga(n.fecha)}</td>
+                      <td>{n.procedimientos}</td>
+                      <td>{n.plan_proxima_cita}</td>
+                      <td>{n.indicaciones}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
+      </article>
+    )
+  }
+
+  <script is:inline>
+    document.querySelector('[data-imprimir]')?.addEventListener('click', () => window.print());
+  </script>
+</ReciboLayout>

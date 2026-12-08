@@ -4,12 +4,14 @@ import Icono from '@/components/admin/Icono.astro';
 import { aTelefono, aWhatsapp } from '@/lib/contacto-directo';
 import { aWhatsappCobro, registrarRecordatorio, ultimoPorCuota } from '@/lib/cobranza';
 import { porPaciente as citasDelPaciente } from '@/lib/citas';
+import { resumenExpediente, type ResumenExpediente } from '@/lib/expediente';
 import { actualizar, esEstadoPaciente, guardarNotas, obtener } from '@/lib/pacientes';
 import { borrar as borrarPago, cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
 import { asignar, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
 import SelectorConsultorios from '@/components/admin/SelectorConsultorios.astro';
 import { dinero, fechaCorta, haceCuanto, iniciales, saldoLegible } from '@/lib/formato';
 import { diaEnMexico, fechaHora } from '@/lib/tiempo';
+import { TOTAL_CAMPOS } from '@/lib/historia-clinica';
 import {
   ESTADOS_PACIENTE,
   ETIQUETA_ESTADO_CITA,
@@ -84,6 +86,7 @@ let citas: Cita[] = [];
 let recordatorios = new Map<string, RecordatorioCobro>();
 let consultorios: Consultorio[] = [];
 let consultoriosDelPaciente: string[] = [];
+let expediente: ResumenExpediente | null = null;
 let fallo: string | null = null;
 
 try {
@@ -98,6 +101,7 @@ try {
     listarConsultorios(supabase),
     deUnPaciente(supabase, id),
   ]);
+  expediente = await resumenExpediente(supabase, id);
   recordatorios = await ultimoPorCuota(
     supabase,
     cuotas.filter((c) => c.estado !== 'pagada').map((c) => c.id)
@@ -357,6 +361,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
           <a href="#citas">
             Citas <b>{citas.length}</b>
           </a>
+          <a href="#expediente">Expediente clínico</a>
           <a href="#datos">Datos y notas</a>
         </nav>
 
@@ -570,6 +575,56 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
               ) : (
                 !proximaCita && <p class="panel__texto" style="margin: 0">Todavía no tiene citas en la agenda.</p>
               )}
+            </section>
+
+            <section class="panel" id="expediente" aria-labelledby="titulo-expediente">
+              <h2 class="panel__titulo" id="titulo-expediente">Expediente clínico</h2>
+              <div class="exp-estado">
+                <div class="exp-estado__fila">
+                  <div>
+                    <strong>Historia clínica</strong>
+                    <span class="exp-estado__sub">
+                      {expediente?.historia
+                        ? `${expediente.historia.campos} de ${TOTAL_CAMPOS} campos${expediente.historia.firmada ? ' · firmada' : ''}`
+                        : 'Pendiente'}
+                    </span>
+                  </div>
+                  <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}/historia`}>
+                    {expediente?.historia ? 'Abrir' : 'Llenar'}
+                  </a>
+                </div>
+                <div class="exp-estado__fila">
+                  <div>
+                    <strong>Consentimiento informado</strong>
+                    <span class="exp-estado__sub">
+                      {expediente?.consentimiento
+                        ? `Firmado el ${fechaCorta(diaEnMexico(expediente.consentimiento.firmado_en))} por ${expediente.consentimiento.firmante_nombre}`
+                        : 'Pendiente de firma'}
+                    </span>
+                  </div>
+                  <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}/consentimiento`}>
+                    {expediente?.consentimiento ? 'Ver' : 'Firmar'}
+                  </a>
+                </div>
+                <div class="exp-estado__fila">
+                  <div>
+                    <strong>Notas de evolución</strong>
+                    <span class="exp-estado__sub">
+                      {expediente && expediente.notas > 0
+                        ? `${expediente.notas} · última ${fechaCorta(expediente.ultimaNota ?? '')}`
+                        : 'Sin notas todavía'}
+                    </span>
+                  </div>
+                  <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}/evolucion`}>Abrir</a>
+                </div>
+                <div class="exp-estado__fila">
+                  <div>
+                    <strong>Indicaciones al paciente</strong>
+                    <span class="exp-estado__sub">Hoja lista para imprimir</span>
+                  </div>
+                  <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}/imprimir/indicaciones`}>Imprimir</a>
+                </div>
+              </div>
             </section>
 
             <section class="panel" id="datos" aria-labelledby="titulo-datos">

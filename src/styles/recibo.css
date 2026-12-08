@@ -370,3 +370,29 @@
     break-inside: avoid;
   }
 }
+
+/* ------------------------------------------- Documentos clínicos */
+
+.doc-clinico { line-height: 1.45; }
+.doc-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 18px 0; }
+.doc-meta dt, .doc-campo dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+.doc-meta dd, .doc-campo dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
+.doc-seccion { margin-top: 20px; break-inside: avoid; }
+.doc-seccion h2 { font-size: 15px; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.doc-seccion h3 { font-size: 14px; margin: 10px 0 4px; }
+.doc-seccion ul { margin: 6px 0 10px; padding-left: 20px; }
+.doc-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0; }
+.doc-campo--ancho { grid-column: 1 / -1; }
+.doc-firmas { display: flex; gap: 40px; margin-top: 48px; break-inside: avoid; }
+.doc-firma { flex: 1; text-align: center; font-size: 13px; }
+.doc-firma img { display: block; max-height: 90px; margin: 0 auto 4px; }
+.doc-firma__vacia { display: block; height: 70px; }
+.doc-firma p { border-top: 1px solid var(--ink); padding-top: 6px; margin: 0; }
+.doc-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.doc-tabla th, .doc-tabla td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; white-space: pre-wrap; }
+.doc-tabla th { background: var(--surface-2); }
+.doc-tabla tr { break-inside: avoid; }
+@media (max-width: 640px) {
+  .doc-meta, .doc-campos { grid-template-columns: 1fr; }
+  .doc-firmas { flex-direction: column; }
+}
