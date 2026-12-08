@@ -4,13 +4,19 @@ import Icono from '@/components/admin/Icono.astro';
 import { dinero, dineroCorto, fechaCorta, haceCuanto, hoyEnMexico, sumar } from '@/lib/formato';
 import {
   borrar,
+  esMetodoPago,
   esperadoEntre,
   esTipoPago,
   limitesDelMes,
   listarMovimientos,
+  marcarCuotaPagada,
   porCobrar,
   type MovimientoPago,
 } from '@/lib/pagos';
+import { deUnPaciente } from '@/lib/consultorios';
+import CobroRapido from '@/components/admin/CobroRapido.astro';
+import Paginacion from '@/components/admin/Paginacion.astro';
+import { compararNombres, paginaDeUrl, paginar } from '@/lib/paginacion';
 import { aWhatsappCobro, registrarRecordatorio, ultimoPorCuota } from '@/lib/cobranza';
 import { diaEnMexico } from '@/lib/tiempo';
 import {
@@ -22,6 +28,10 @@ import {
 } from '@/lib/supabase/tipos';
 
 export const prerender = false;
+
+/** Filas por página en cada tabla. Cada una pagina por su cuenta (`pc` y `pm`). */
+const POR_PAGINA_COBRAR = 10;
+const POR_PAGINA_MOVIMIENTOS = 15;
 
 const PLURAL_TIPO: Record<TipoPago, string> = {
   mensualidad: 'Mensualidades',
@@ -44,6 +54,22 @@ if (Astro.request.method === 'POST') {
         cuotaId: id,
         pacienteId: String(datos.get('paciente') ?? ''),
       });
+    } else if (accion === 'pagar_cuota') {
+      // «Marcar pagado»: el importe lo calcula la base; el formulario solo manda
+      // la cuota y el método.
+      const metodo = String(datos.get('metodo') ?? '');
+      const cuotaId = String(datos.get('cuota') ?? '');
+      if (cuotaId && esMetodoPago(metodo)) {
+        const pacienteId = String(datos.get('paciente') ?? '');
+        const suyos = pacienteId ? await deUnPaciente(Astro.locals.supabase, pacienteId) : [];
+        await marcarCuotaPagada(Astro.locals.supabase, {
+          cuotaId,
+          metodo,
+          pacienteId: pacienteId || undefined,
+          consultorioId: suyos.length === 1 ? (suyos[0] ?? null) : null,
+          pagadoEl: hoyEnMexico(),
+        });
+      }
     } else if (id) {
       await borrar(Astro.locals.supabase, id);
     }
@@ -75,7 +101,7 @@ let fallo: string | null = null;
 try {
   [movimientos, pendientes, esperado] = await Promise.all([
     listarMovimientos(Astro.locals.supabase, { desde, hasta, tipo }),
-    porCobrar(Astro.locals.supabase, 30),
+    porCobrar(Astro.locals.supabase, 100),
     esperadoEntre(Astro.locals.supabase, desde, hasta),
   ]);
 
@@ -97,6 +123,18 @@ try {
   fallo = 'No pudimos cargar los pagos. Vuelve a intentarlo en un momento.';
 }
 
+// Alfabético por paciente; dentro de cada paciente, lo que vence antes primero.
+pendientes.sort(
+  (a, b) =>
+    compararNombres(nombresPaciente.get(a.paciente_id), nombresPaciente.get(b.paciente_id)) ||
+    a.vence_el.localeCompare(b.vence_el) ||
+    a.numero - b.numero
+);
+movimientos.sort(
+  (a, b) =>
+    compararNombres(a.pacientes?.nombre, b.pacientes?.nombre) || b.pagado_el.localeCompare(a.pagado_el)
+);
+
 const hoy = diaEnMexico(new Date());
 const cobrado = sumar(movimientos.map((m) => m.monto));
 const vencidas = pendientes.filter((c) => c.estado === 'vencida');
@@ -104,6 +142,18 @@ const montoVencido = sumar(vencidas.map((c) => c.restante));
 const pacientesConVencida = new Set(vencidas.map((c) => c.paciente_id)).size;
 const sinRecordar = vencidas.filter((c) => !recordatorios.has(c.id)).length;
 const porCobrarVisibles = soloVencidas ? vencidas : pendientes;
+
+// Búsqueda por nombre del paciente. Solo recorta lo que se lista: los totales de
+// arriba siguen siendo los del mes completo.
+const busqueda = params.get('q')?.trim().slice(0, 80) ?? '';
+const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const coincide = (nombre: string | null | undefined) =>
+  !busqueda || sinAcentos(nombre ?? '').includes(sinAcentos(busqueda));
+const cobrarListadas = porCobrarVisibles.filter((c) => coincide(nombresPaciente.get(c.paciente_id)));
+const movimientosListados = movimientos.filter((m) => coincide(m.pacientes?.nombre));
+
+const paginaCobrar = paginar(cobrarListadas, paginaDeUrl(params.get('pc')), POR_PAGINA_COBRAR);
+const paginaMovimientos = paginar(movimientosListados, paginaDeUrl(params.get('pm')), POR_PAGINA_MOVIMIENTOS);
 const porcentaje = esperado > 0 ? Math.min(100, Math.round((cobrado / esperado) * 100)) : null;
 
 /** Los últimos doce meses para el selector, con su etiqueta legible. */
@@ -120,6 +170,9 @@ const nombreMes = etiquetaMes.split(' ')[0]?.toLocaleLowerCase('es-MX') ?? '';
 
 function enlace(cambios: Record<string, string | undefined>): string {
   const nuevos = new URLSearchParams(params);
+  // Cambiar un filtro vuelve a la primera página, salvo que se pida otra.
+  if (!('pc' in cambios)) nuevos.delete('pc');
+  if (!('pm' in cambios)) nuevos.delete('pm');
   for (const [clave, valor] of Object.entries(cambios)) {
     if (valor === undefined) nuevos.delete(clave);
     else nuevos.set(clave, valor);
@@ -139,6 +192,11 @@ function enlace(cambios: Record<string, string | undefined>): string {
       <form class="filtros" method="get" action="/admin/pagos">
         {tipo && <input type="hidden" name="tipo" value={tipo} />}
         {soloVencidas && <input type="hidden" name="solo" value="vencidas" />}
+        <div class="field buscador">
+          <label class="visualmente-oculto" for="q">Buscar paciente</label>
+          <Icono nombre="buscar" />
+          <input id="q" name="q" type="search" value={busqueda} placeholder="Nombre del paciente" />
+        </div>
         <div class="field">
           <label class="visualmente-oculto" for="mes">Periodo</label>
           <select id="mes" name="mes">
@@ -204,7 +262,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
 
   {
     !fallo && pendientes.length > 0 && (
-      <section class="panel panel--lista panel--tarjetas" aria-labelledby="titulo-por-cobrar">
+      <section class="panel panel--lista panel--tarjetas" id="por-cobrar" aria-labelledby="titulo-por-cobrar">
         <div class="panel__cabecera">
           <h2 class="panel__titulo" id="titulo-por-cobrar">Por cobrar</h2>
           <nav class="seg" aria-label="Qué cuotas ver">
@@ -216,12 +274,22 @@ function enlace(cambios: Record<string, string | undefined>): string {
             </a>
           </nav>
         </div>
-        {porCobrarVisibles.length === 0 ? (
+        {cobrarListadas.length === 0 ? (
           <div class="vacio vacio--chico">
-            <strong>Nada vencido</strong>
-            <p>Lo que vence pronto está en «Vencidas y próximas».</p>
+            {busqueda ? (
+              <>
+                <strong>Sin resultados</strong>
+                <p>Ninguna cuota por cobrar es de un paciente que coincida con «{busqueda}».</p>
+              </>
+            ) : (
+              <>
+                <strong>Nada vencido</strong>
+                <p>Lo que vence pronto está en «Vencidas y próximas».</p>
+              </>
+            )}
           </div>
         ) : (
+          <>
           <div class="tabla-scroll">
             <table class="tabla">
               <thead>
@@ -234,7 +302,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
                 </tr>
               </thead>
               <tbody>
-                {porCobrarVisibles.map((c) => {
+                {paginaCobrar.filas.map((c) => {
                   const nombre = nombresPaciente.get(c.paciente_id) ?? 'Paciente';
                   const telefono = telefonos.get(c.paciente_id) ?? '';
                   const aviso = recordatorios.get(c.id);
@@ -301,8 +369,19 @@ function enlace(cambios: Record<string, string | undefined>): string {
                               </button>
                             </form>
                           )}
-                          <a class="btn--enlace" href={`/admin/pagos/nuevo?cuota=${c.id}`}>
-                            Registrar
+                          <button
+                            class="btn btn--primary btn--chico"
+                            type="button"
+                            data-cobrar={c.id}
+                            data-paciente={c.paciente_id}
+                            data-nombre={nombre}
+                            data-numero={c.numero}
+                            data-monto={dinero(c.restante)}
+                          >
+                            <Icono nombre="hecho" tam={16} /> Marcar pagado
+                          </button>
+                          <a class="btn--enlace" href={`/admin/pagos/nuevo?cuota=${c.id}`} title="Registrar con otro monto">
+                            Otro monto
                           </a>
                         </div>
                       </td>
@@ -312,6 +391,8 @@ function enlace(cambios: Record<string, string | undefined>): string {
               </tbody>
             </table>
           </div>
+          <Paginacion pagina={paginaCobrar} parametro="pc" etiqueta="cuotas" ancla="por-cobrar" />
+          </>
         )}
       </section>
     )
@@ -319,7 +400,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
 
   {
     !fallo && (
-      <section class="panel panel--lista panel--tarjetas" aria-labelledby="titulo-movimientos">
+      <section class="panel panel--lista panel--tarjetas" id="movimientos" aria-labelledby="titulo-movimientos">
         <div class="panel__cabecera">
           <h2 class="panel__titulo" id="titulo-movimientos">Movimientos</h2>
           <nav class="fchips" aria-label="Filtrar por tipo">
@@ -334,15 +415,25 @@ function enlace(cambios: Record<string, string | undefined>): string {
           </nav>
         </div>
 
-        {movimientos.length === 0 ? (
+        {movimientosListados.length === 0 ? (
           <div class="vacio">
-            <strong>Sin movimientos en este periodo</strong>
-            <p>Los pagos que registres aparecerán aquí, agrupados por el mes en que se cobraron.</p>
-            <a class="btn btn--primary btn--chico" href="/admin/pagos/nuevo" style="margin-top: 20px">
-              + Registrar pago
-            </a>
+            {busqueda && movimientos.length > 0 ? (
+              <>
+                <strong>Sin resultados</strong>
+                <p>Ningún movimiento de este periodo es de un paciente que coincida con «{busqueda}».</p>
+              </>
+            ) : (
+              <>
+                <strong>Sin movimientos en este periodo</strong>
+                <p>Los pagos que registres aparecerán aquí, agrupados por el mes en que se cobraron.</p>
+                <a class="btn btn--primary btn--chico" href="/admin/pagos/nuevo" style="margin-top: 20px">
+                  + Registrar pago
+                </a>
+              </>
+            )}
           </div>
         ) : (
+          <>
           <div class="tabla-scroll">
             <table class="tabla">
               <thead>
@@ -355,7 +446,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
                 </tr>
               </thead>
               <tbody>
-                {movimientos.map((m) => (
+                {paginaMovimientos.filas.map((m) => (
                   <tr>
                     <td>
                       <a class="tabla__nombre" href={`/admin/pacientes/${m.paciente_id}`}>
@@ -390,10 +481,14 @@ function enlace(cambios: Record<string, string | undefined>): string {
               </tbody>
             </table>
           </div>
+          <Paginacion pagina={paginaMovimientos} parametro="pm" etiqueta="movimientos" ancla="movimientos" />
+          </>
         )}
       </section>
     )
   }
+
+  <CobroRapido />
 
   <script is:inline>
     const selectorMes = document.getElementById('mes');

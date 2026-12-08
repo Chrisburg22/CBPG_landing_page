@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, EstadoPaciente, Paciente } from './supabase/tipos';
 import { ESTADOS_PACIENTE } from './supabase/tipos';
+import { compararNombres } from './paginacion';
 
 type Cliente = SupabaseClient<Database>;
 
@@ -29,6 +30,13 @@ function limpiarBusqueda(bruto: string): string {
     .slice(0, 80);
 }
 
+/**
+ * Techo del listado paginado. Es más alto que el de los desplegables porque aquí
+ * se ordena y se pagina en el servidor: recortar a 200 dejaría fuera, sin avisar,
+ * a los pacientes del final del alfabeto.
+ */
+const LIMITE_TABLA = 1000;
+
 /** `notas` no se trae al listado: no se muestra y puede llevar datos de salud. */
 const COLUMNAS_LISTADO = 'id, nombre, telefono, tratamiento, estado, inicio';
 
@@ -44,10 +52,8 @@ export async function listar(
   let consulta = supabase
     .from('pacientes')
     .select(COLUMNAS_LISTADO)
-    // Por inicio y no por creado_en: la doctora piensa en cuándo empezó el
-    // tratamiento, no en cuándo se tecleó la ficha.
-    .order('inicio', { ascending: false })
-    .limit(LIMITE_LISTADO);
+    .order('nombre', { ascending: true })
+    .limit(LIMITE_TABLA);
 
   if (filtro.estado) consulta = consulta.eq('estado', filtro.estado);
   if (filtro.ids) {
@@ -62,7 +68,8 @@ export async function listar(
 
   const { data, error } = await consulta;
   if (error) throw new Error(`No se pudo listar los pacientes: ${error.message}`);
-  return (data ?? []) as PacienteListado[];
+  // El orden definitivo es el nuestro: sin distinguir acentos ni mayúsculas.
+  return ((data ?? []) as PacienteListado[]).sort((a, b) => compararNombres(a.nombre, b.nombre));
 }
 
 export async function contarActivos(supabase: Cliente): Promise<number> {

@@ -1478,3 +1478,29 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
 .modal__texto { margin: 0 0 6px; color: var(--ink-soft); }
 .modal .btn--eliminar { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
 .modal .btn--eliminar:hover { background: #983a26; }
+
+/* ---------- Paginación al pie de una tabla ---------- */
+.paginacion {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px 16px;
+  padding: 14px clamp(18px, 2.4vw, 26px);
+  border-top: 1px solid var(--line);
+}
+.paginacion__cuenta { font-size: var(--text-md); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.paginacion__lista { display: flex; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.paginacion__hueco { color: var(--ink-soft); padding: 0 2px; }
+.paginacion__enlace {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--control-sm); min-height: var(--control-sm); padding: 0 10px;
+  border: 1px solid var(--line-strong); border-radius: 100px;
+  background: var(--surface); color: var(--ink);
+  font-size: var(--text-md); font-weight: 500; font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+a.paginacion__enlace:hover { border-color: var(--ink); }
+.paginacion__enlace[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: var(--on-accent); }
+.paginacion__enlace--apagado { opacity: .4; }
+
+/* ---------- Cobro rápido: método de pago en el modal ---------- */
+.modal__metodos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 420px) { .modal__metodos { grid-template-columns: 1fr; } }

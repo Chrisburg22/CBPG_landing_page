@@ -27,6 +27,23 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-07 — Cobro rápido de mensualidades y tablas de pacientes alfabéticas y paginadas
+
+- **Objetivo**: un botón para marcar rápido una mensualidad como pagada, y que
+  toda tabla con pacientes salga ordenada alfabéticamente y con paginación.
+- **Cambios**: `CobroRapido.astro` + `marcarCuotaPagada()` en `src/lib/pagos.ts`;
+  botón en la ficha del paciente y en «Por cobrar»; `src/lib/paginacion.ts` y
+  `Paginacion.astro`; `/admin/pacientes` y `/admin/pagos` ordenados y paginados;
+  búsqueda `?q=` en Pagos. Ver [[Pacientes y cobranza]].
+- **Decisión**: el importe del cobro rápido lo toma la base, no el formulario.
+  El listado de pacientes ya no ordena por inicio sino por nombre. El tablero
+  `/admin` se dejó como cola por urgencia. Las E2E de Pagos entran con `?q=` para
+  no depender de la página en que caiga la fila de prueba.
+- **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. No se
+  corrieron las E2E (escriben en el Supabase real) ni se probó la interfaz con
+  sesión.
+- **Pendiente**: probar a mano el modal de cobro y la paginación con datos reales.
+
 ## 2026-12-07 — Consultorios por paciente, cita y pago
 
 - **Objetivo**: la doctora atiende en varios consultorios y un paciente puede ir a más de uno.

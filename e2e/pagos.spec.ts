@@ -152,7 +152,7 @@ test.describe('Plan de tratamiento y pagos', () => {
     await page.getByRole('button', { name: 'Guardar pago' }).click();
     await expect(page.getByRole('heading', { name: 'Recibo de pago' })).toBeVisible();
 
-    await page.goto('/admin/pagos');
+    await page.goto(`/admin/pagos?q=${encodeURIComponent(nombre)}`);
     const fila = page.locator('tr', { hasText: nombre });
     await expect(fila).toBeVisible();
 
