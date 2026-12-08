@@ -3,9 +3,10 @@
  * Casillas para asignar un paciente a uno o más consultorios.
  *
  * Existe como componente porque la ficha se pide en cuatro sitios (alta,
- * conversión, edición) y los tres tienen que ofrecer lo mismo. Muestra solo los
- * consultorios activos, más los ya asignados aunque se hayan desactivado: si no,
- * guardar la ficha los quitaría en silencio.
+ * conversión, edición) y los tres tienen que ofrecer lo mismo. Muestra TODOS los
+ * consultorios, también los cerrados: un paciente puede seguir yendo a uno que
+ * ya no se ofrece en agenda o cobros, y ocultarlo lo quitaría en silencio al
+ * guardar.
  */
 import type { Consultorio } from '@/lib/supabase/tipos';
 
@@ -15,7 +16,7 @@ interface Props {
 }
 
 const { consultorios, seleccionados = [] } = Astro.props as Props;
-const visibles = consultorios.filter((c) => c.activo || seleccionados.includes(c.id));
+const visibles = consultorios;
 ---
 
 <fieldset class="field field--ancho" style="border: 0; padding: 0; margin: 0">
@@ -38,7 +39,6 @@ const visibles = consultorios.filter((c) => c.activo || seleccionados.includes(c
                 checked={seleccionados.includes(c.id)}
               />
               {c.nombre}
-              {!c.activo && <small>(cerrado)</small>}
             </label>
           ))}
         </div>

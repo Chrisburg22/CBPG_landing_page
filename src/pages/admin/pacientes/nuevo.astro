@@ -26,7 +26,7 @@ let consultorios: Consultorio[] = [];
 let elegidos: string[] = [];
 
 try {
-  consultorios = await listarConsultorios(Astro.locals.supabase, { soloActivos: true });
+  consultorios = await listarConsultorios(Astro.locals.supabase);
 } catch (e) {
   console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
 }

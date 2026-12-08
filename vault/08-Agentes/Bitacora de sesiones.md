@@ -33,6 +33,7 @@ historial completo.
 - **Cambios**: sección `consultorios` en `src/lib/panel.ts` y `NavPanel.astro` (solo doctora; icono nuevo). `/admin/consultorios` ahora es un tablero de tarjetas (pacientes, citas próximas y cobrado del mes por consultorio) más el alta; nueva ficha `/admin/consultorios/[id]` con pacientes, próximas citas, cobros del mes y ajustes (renombrar, cerrar/reabrir). Nuevos `resumenes()` y `obtener()` en `src/lib/consultorios.ts`, `proximasDelConsultorio()` en `citas.ts` y filtro `consultorioId` en `listarMovimientos`. Ver [[Prospectos y agenda]] y [[Pacientes y cobranza]].
 - **Decisión**: sin migración; todo sale de `consultorio_id` en citas y pagos y de `paciente_consultorios`. Los totales se agregan en JS con tres consultas (límite 5000); si crece, pasar a una vista SQL. Citas y cobros anteriores a 0009 no tienen consultorio y no cuentan en ninguna tarjeta.
 - **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. No se probó en navegador con sesión ni se corrieron E2E.
+- **Ajuste posterior**: los cerrados (Jalisco) salen como tarjeta igual que los demás, y `SelectorConsultorios` ofrece todos los consultorios (sin etiqueta «cerrado») en alta, conversión y edición de paciente. Agenda y pagos no cambian.
 - **Pendiente**: revisar el diseño de las tarjetas con la doctora; asignar consultorio a lo histórico para que los totales reflejen todo.
 
 ## 2026-12-07 — Consultorios que no aparecían al registrar un pago
