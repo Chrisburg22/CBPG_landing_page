@@ -1,0 +1,157 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FirmaCanvas from '@/components/admin/FirmaCanvas.astro';
+import { obtener } from '@/lib/pacientes';
+import { firmaValida, firmarConsentimiento, listarConsentimientos } from '@/lib/expediente';
+import { CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from '@/config/consentimiento';
+import { fechaHora } from '@/lib/tiempo';
+import {
+  ETIQUETA_PARENTESCO,
+  PARENTESCOS,
+  type Consentimiento,
+  type Paciente,
+  type Parentesco,
+} from '@/lib/supabase/tipos';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/admin/pacientes', 302);
+
+const supabase = Astro.locals.supabase;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const nombre = String(form.get('firmante_nombre') ?? '').trim().slice(0, 120);
+  const parentesco = String(form.get('parentesco') ?? '');
+  const firma = firmaValida(String(form.get('firma') ?? ''));
+
+  if (!nombre) return Astro.redirect(`${Astro.url.pathname}?error=nombre`, 303);
+  if (!(PARENTESCOS as readonly string[]).includes(parentesco)) {
+    return Astro.redirect(`${Astro.url.pathname}?error=parentesco`, 303);
+  }
+  if (!firma) return Astro.redirect(`${Astro.url.pathname}?error=firma`, 303);
+
+  try {
+    await firmarConsentimiento(supabase, {
+      paciente_id: id,
+      version_texto: VERSION_CONSENTIMIENTO,
+      firmante_nombre: nombre,
+      parentesco: parentesco as Parentesco,
+      autoriza_imagen: form.get('autoriza_imagen') === 'si',
+      firma,
+    });
+    return Astro.redirect(`${Astro.url.pathname}?guardado=1`, 303);
+  } catch (e) {
+    console.error('[admin] no se pudo guardar el consentimiento:', e instanceof Error ? e.message : 'desconocido');
+    return Astro.redirect(`${Astro.url.pathname}?error=guardar`, 303);
+  }
+}
+
+let paciente: Paciente | null = null;
+let firmados: Consentimiento[] = [];
+let fallo: string | null = null;
+
+try {
+  [paciente, firmados] = await Promise.all([obtener(supabase, id), listarConsentimientos(supabase, id)]);
+} catch (e) {
+  console.error('[admin] no se pudo cargar el consentimiento:', e instanceof Error ? e.message : 'desconocido');
+  fallo = 'No pudimos cargar el consentimiento. Vuelve a intentarlo en un momento.';
+}
+
+if (!paciente && !fallo) return new Response('No encontrado', { status: 404 });
+
+const params = Astro.url.searchParams;
+const guardado = params.get('guardado') === '1';
+const error = params.get('error');
+const MENSAJES: Record<string, string> = {
+  nombre: 'Escribe el nombre de quien firma.',
+  parentesco: 'Elige quién firma.',
+  firma: 'Falta la firma o no es válida. Dibújala en el recuadro.',
+  guardar: 'No pudimos guardar. Vuelve a intentarlo en un momento.',
+};
+const c = CONSENTIMIENTO;
+---
+
+<AdminLayout title={`Consentimiento de ${paciente?.nombre ?? 'paciente'}`} seccion="pacientes">
+  <div class="admin-head">
+    <div>
+      <h1>Consentimiento informado</h1>
+      {paciente && <p>{paciente.nombre}</p>}
+    </div>
+    <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}#expediente`}>← Volver a la ficha</a>
+  </div>
+
+  {fallo && <p class="aviso aviso--error" role="alert">{fallo}</p>}
+  {guardado && <p class="aviso aviso--ok" role="status">Consentimiento firmado y guardado.</p>}
+  {error && MENSAJES[error] && <p class="aviso aviso--error" role="alert">{MENSAJES[error]}</p>}
+
+  {
+    paciente && (
+      <>
+        <section class="panel" aria-labelledby="titulo-texto">
+          <h2 class="panel__titulo" id="titulo-texto">Texto que se firma</h2>
+          <p><strong>{c.objetivo.titulo}.</strong> {c.objetivo.texto}</p>
+          <p><strong>{c.riesgos.titulo}.</strong> {c.riesgos.intro}</p>
+          <ul>{c.riesgos.items.map((t) => <li>{t}</li>)}</ul>
+          <p><strong>{c.factores.titulo}.</strong> {c.factores.intro}</p>
+          <ul>{c.factores.items.map((t) => <li>{t}</li>)}</ul>
+          <p>{c.factores.introBiologicos}</p>
+          <ul>{c.factores.biologicos.map((t) => <li>{t}</li>)}</ul>
+          {c.declaracion.map((t) => <p>{t}</p>)}
+        </section>
+
+        <form class="panel panel--formulario" method="post" style="margin-top: 20px">
+          <h2 class="panel__titulo">Firmar</h2>
+          <div class="campos">
+            <div class="field">
+              <label for="firmante_nombre">Nombre de quien firma</label>
+              <input id="firmante_nombre" name="firmante_nombre" type="text" maxlength="120" required />
+            </div>
+            <div class="field">
+              <label for="parentesco">Firma como</label>
+              <select id="parentesco" name="parentesco" required>
+                {PARENTESCOS.map((p) => <option value={p}>{ETIQUETA_PARENTESCO[p]}</option>)}
+              </select>
+            </div>
+            <div class="field field--ancho">
+              <label>
+                <input type="checkbox" name="autoriza_imagen" value="si" />
+                {c.autorizacionImagen}
+              </label>
+            </div>
+            <div class="field field--ancho">
+              <p class="panel__texto">{c.cierre}</p>
+              <FirmaCanvas nombre="firma" etiqueta={c.firma} />
+            </div>
+          </div>
+          <div class="acciones acciones--fin">
+            <button class="btn btn--primary btn--chico" type="submit">Firmar y guardar</button>
+          </div>
+        </form>
+
+        <section class="panel" style="margin-top: 20px" aria-labelledby="titulo-firmados">
+          <h2 class="panel__titulo" id="titulo-firmados">Consentimientos firmados</h2>
+          {firmados.length === 0 ? (
+            <div class="vacio vacio--chico"><strong>Todavía no hay ninguno</strong></div>
+          ) : (
+            <ul class="historial">
+              {firmados.map((f) => (
+                <li class="historial__item">
+                  <div>
+                    <b>{f.firmante_nombre}</b> · {ETIQUETA_PARENTESCO[f.parentesco]}
+                    <span class="tabla__sec"> · texto v{f.version_texto} · {f.autoriza_imagen ? 'autoriza imagen' : 'sin autorizar imagen'}</span>
+                  </div>
+                  <span class="historial__cuando">
+                    {fechaHora(f.firmado_en)} ·{' '}
+                    <a href={`/admin/pacientes/${id}/imprimir/consentimiento?c=${f.id}`}>Imprimir</a>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </>
+    )
+  }
+</AdminLayout>

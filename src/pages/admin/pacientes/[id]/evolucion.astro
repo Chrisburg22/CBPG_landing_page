@@ -1,0 +1,207 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { obtener } from '@/lib/pacientes';
+import { actualizarNota, borrarNota, crearNota, listarNotas, type DatosNota } from '@/lib/expediente';
+import { esFecha } from '@/lib/historia-clinica';
+import { fechaLarga, hoyEnMexico } from '@/lib/formato';
+import type { NotaEvolucion, Paciente } from '@/lib/supabase/tipos';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/admin/pacientes', 302);
+
+const supabase = Astro.locals.supabase;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Lee los cuatro campos del papel. `null` si la fecha no es una fecha real. */
+function leerNota(form: FormData): DatosNota | null {
+  const fecha = String(form.get('fecha') ?? '');
+  if (!esFecha(fecha)) return null;
+  return {
+    fecha,
+    procedimientos: String(form.get('procedimientos') ?? '').trim(),
+    plan_proxima_cita: String(form.get('plan_proxima_cita') ?? '').trim(),
+    indicaciones: String(form.get('indicaciones') ?? '').trim(),
+  };
+}
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const accion = String(form.get('accion') ?? '');
+  const notaId = String(form.get('nota') ?? '');
+
+  try {
+    if (accion === 'crear' || accion === 'actualizar') {
+      const nota = leerNota(form);
+      if (!nota) return Astro.redirect(`${Astro.url.pathname}?error=fecha`, 303);
+      if (!nota.procedimientos && !nota.plan_proxima_cita && !nota.indicaciones) {
+        return Astro.redirect(`${Astro.url.pathname}?error=vacia`, 303);
+      }
+      if (accion === 'crear') await crearNota(supabase, id, nota);
+      else if (UUID.test(notaId)) await actualizarNota(supabase, notaId, nota);
+    } else if (accion === 'borrar' && UUID.test(notaId)) {
+      await borrarNota(supabase, notaId);
+    }
+    return Astro.redirect(`${Astro.url.pathname}?guardado=1`, 303);
+  } catch (e) {
+    console.error('[admin] no se pudo guardar la nota:', e instanceof Error ? e.message : 'desconocido');
+    return Astro.redirect(`${Astro.url.pathname}?error=guardar`, 303);
+  }
+}
+
+let paciente: Paciente | null = null;
+let notas: NotaEvolucion[] = [];
+let fallo: string | null = null;
+
+try {
+  [paciente, notas] = await Promise.all([obtener(supabase, id), listarNotas(supabase, id)]);
+} catch (e) {
+  console.error('[admin] no se pudieron cargar las notas:', e instanceof Error ? e.message : 'desconocido');
+  fallo = 'No pudimos cargar las notas. Vuelve a intentarlo en un momento.';
+}
+
+if (!paciente && !fallo) return new Response('No encontrado', { status: 404 });
+
+const params = Astro.url.searchParams;
+const guardado = params.get('guardado') === '1';
+const error = params.get('error');
+const MENSAJES: Record<string, string> = {
+  fecha: 'La fecha no es válida.',
+  vacia: 'Escribe al menos los procedimientos, el plan o las indicaciones.',
+  guardar: 'No pudimos guardar. Vuelve a intentarlo en un momento.',
+};
+---
+
+<AdminLayout title={`Evolución de ${paciente?.nombre ?? 'paciente'}`} seccion="pacientes">
+  <div class="admin-head">
+    <div>
+      <h1>Notas de evolución</h1>
+      {paciente && <p>{paciente.nombre}</p>}
+    </div>
+    <div class="acciones">
+      <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}/imprimir/evolucion`}>Imprimir</a>
+      <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}#expediente`}>← Volver a la ficha</a>
+    </div>
+  </div>
+
+  {fallo && <p class="aviso aviso--error" role="alert">{fallo}</p>}
+  {guardado && <p class="aviso aviso--ok" role="status">Guardado.</p>}
+  {error && MENSAJES[error] && <p class="aviso aviso--error" role="alert">{MENSAJES[error]}</p>}
+
+  {
+    paciente && (
+      <>
+        <form class="panel panel--formulario" method="post">
+          <h2 class="panel__titulo">Nueva nota</h2>
+          <input type="hidden" name="accion" value="crear" />
+          <div class="campos">
+            <div class="field">
+              <label for="fecha">Fecha</label>
+              <input id="fecha" name="fecha" type="date" required value={hoyEnMexico()} />
+            </div>
+            <div class="field field--ancho">
+              <label for="procedimientos">Procedimientos realizados</label>
+              <textarea id="procedimientos" name="procedimientos" rows="3" maxlength="4000"></textarea>
+            </div>
+            <div class="field field--ancho">
+              <label for="plan_proxima_cita">Plan próxima cita</label>
+              <textarea id="plan_proxima_cita" name="plan_proxima_cita" rows="2" maxlength="4000"></textarea>
+            </div>
+            <div class="field field--ancho">
+              <label for="indicaciones">Indicaciones al paciente</label>
+              <textarea id="indicaciones" name="indicaciones" rows="2" maxlength="4000"></textarea>
+            </div>
+          </div>
+          <div class="acciones acciones--fin">
+            <button class="btn btn--primary btn--chico" type="submit">Guardar nota</button>
+          </div>
+        </form>
+
+        <section class="panel" style="margin-top: 20px" aria-labelledby="titulo-notas">
+          <h2 class="panel__titulo" id="titulo-notas">Historial</h2>
+          {notas.length === 0 ? (
+            <div class="vacio vacio--chico">
+              <strong>Todavía no hay notas</strong>
+              <p>Cada cita que registres aparecerá aquí, de la más reciente a la más antigua.</p>
+            </div>
+          ) : (
+            notas.map((n) => (
+              <article class="nota-evolucion">
+                <h3>{fechaLarga(n.fecha)}</h3>
+                <dl>
+                  <div><dt>Procedimientos realizados</dt><dd>{n.procedimientos || '—'}</dd></div>
+                  <div><dt>Plan próxima cita</dt><dd>{n.plan_proxima_cita || '—'}</dd></div>
+                  <div><dt>Indicaciones al paciente</dt><dd>{n.indicaciones || '—'}</dd></div>
+                </dl>
+                <details class="plegable">
+                  <summary>Editar o eliminar</summary>
+                  <form method="post" class="plegable__cuerpo">
+                    <input type="hidden" name="accion" value="actualizar" />
+                    <input type="hidden" name="nota" value={n.id} />
+                    <div class="field">
+                      <label for={`f-${n.id}`}>Fecha</label>
+                      <input id={`f-${n.id}`} name="fecha" type="date" required value={n.fecha} />
+                    </div>
+                    <div class="field">
+                      <label for={`p-${n.id}`}>Procedimientos realizados</label>
+                      <textarea id={`p-${n.id}`} name="procedimientos" rows="3" maxlength="4000">{n.procedimientos}</textarea>
+                    </div>
+                    <div class="field">
+                      <label for={`q-${n.id}`}>Plan próxima cita</label>
+                      <textarea id={`q-${n.id}`} name="plan_proxima_cita" rows="2" maxlength="4000">{n.plan_proxima_cita}</textarea>
+                    </div>
+                    <div class="field">
+                      <label for={`i-${n.id}`}>Indicaciones al paciente</label>
+                      <textarea id={`i-${n.id}`} name="indicaciones" rows="2" maxlength="4000">{n.indicaciones}</textarea>
+                    </div>
+                    <div class="acciones">
+                      <button class="btn btn--primary btn--chico" type="submit">Guardar cambios</button>
+                      <button
+                        class="btn btn--peligro btn--chico"
+                        type="button"
+                        data-eliminar-nota
+                        data-nota={n.id}
+                        data-fecha={fechaLarga(n.fecha)}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </form>
+                </details>
+              </article>
+            ))
+          )}
+        </section>
+      </>
+    )
+  }
+
+  <dialog class="modal" id="modal-borrar-nota" aria-labelledby="modal-borrar-nota-titulo">
+    <form method="post" class="modal__caja">
+      <h2 class="modal__titulo" id="modal-borrar-nota-titulo">¿Eliminar esta nota?</h2>
+      <p class="modal__texto" id="modal-borrar-nota-texto"></p>
+      <input type="hidden" name="accion" value="borrar" />
+      <input type="hidden" name="nota" value="" id="modal-borrar-nota-id" />
+      <div class="acciones acciones--fin">
+        <button class="btn btn--ghost btn--chico" type="button" data-cancelar autofocus>Cancelar</button>
+        <button class="btn btn--chico btn--eliminar" type="submit">Sí, eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script is:inline>
+    (() => {
+      const modal = document.getElementById('modal-borrar-nota');
+      for (const b of document.querySelectorAll('[data-eliminar-nota]')) {
+        b.addEventListener('click', () => {
+          document.getElementById('modal-borrar-nota-id').value = b.dataset.nota;
+          document.getElementById('modal-borrar-nota-texto').textContent =
+            `Se quitará la nota del ${b.dataset.fecha}. Esta acción no se puede deshacer.`;
+          modal.showModal();
+        });
+      }
+      modal.querySelector('[data-cancelar]').addEventListener('click', () => modal.close());
+    })();
+  </script>
+</AdminLayout>

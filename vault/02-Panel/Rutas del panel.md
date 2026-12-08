@@ -1,7 +1,7 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 31e845e8420c
+hash: 7df9a9fd1237
 actualizado: 2026-12-07
 tags:
   - panel
@@ -15,7 +15,7 @@ tags:
 Rutas de `src/pages/`, su tipo, si se renderizan en el servidor y quién
 puede verlas. Se genera desde los archivos y desde `src/lib/roles.ts`.
 
-- **31 rutas**: 25 de panel, 2 de API, 4 públicas.
+- **35 rutas**: 29 de panel, 2 de API, 4 públicas.
 - **0 rutas de panel/API sin `prerender = false`.** Si hay alguna, el panel quedaría público.
 - `doctora + recepción` = cualquier cuenta con fila en `admins`; RLS sigue
   decidiendo las filas.
@@ -37,6 +37,10 @@ puede verlas. Se genera desde los archivos y desde `src/lib/roles.ts`.
 | `/admin/integracion/google/conectar` | endpoint | SSR | doctora | `src/pages/admin/integracion/google/conectar.ts` |
 | `/admin/integracion/google` | página | SSR | doctora | `src/pages/admin/integracion/google.astro` |
 | `/admin/login` | página | SSR | público | `src/pages/admin/login.astro` |
+| `/admin/pacientes/[id]/consentimiento` | página | SSR | doctora | `src/pages/admin/pacientes/[id]/consentimiento.astro` |
+| `/admin/pacientes/[id]/evolucion` | página | SSR | doctora | `src/pages/admin/pacientes/[id]/evolucion.astro` |
+| `/admin/pacientes/[id]/historia` | página | SSR | doctora | `src/pages/admin/pacientes/[id]/historia.astro` |
+| `/admin/pacientes/[id]/imprimir/[doc]` | página | SSR | doctora | `src/pages/admin/pacientes/[id]/imprimir/[doc].astro` |
 | `/admin/pacientes/[id]/plan` | página | SSR | doctora | `src/pages/admin/pacientes/[id]/plan.astro` |
 | `/admin/pacientes/[id]` | página | SSR | doctora | `src/pages/admin/pacientes/[id].astro` |
 | `/admin/pacientes` | página | SSR | doctora | `src/pages/admin/pacientes/index.astro` |

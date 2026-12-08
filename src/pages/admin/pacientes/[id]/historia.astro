@@ -1,0 +1,172 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import FirmaCanvas from '@/components/admin/FirmaCanvas.astro';
+import { obtener } from '@/lib/pacientes';
+import { firmaValida, guardarHistoria, obtenerHistoria } from '@/lib/expediente';
+import {
+  SECCIONES_HISTORIA,
+  esFecha,
+  leerDatosHistoria,
+  nombreDeCampo,
+  MAX_AREA,
+  MAX_TEXTO,
+} from '@/lib/historia-clinica';
+import { hoyEnMexico } from '@/lib/formato';
+import type { HistoriaClinica, Paciente } from '@/lib/supabase/tipos';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/admin/pacientes', 302);
+
+const supabase = Astro.locals.supabase;
+
+// POST-Redirect-GET. Todo lo que se captura es dato de salud: ni a logs ni a URLs.
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const fechaBruta = String(form.get('fecha') ?? '');
+  const firmaBruta = String(form.get('firma_tutor') ?? '');
+  const firma = firmaBruta ? firmaValida(firmaBruta) : null;
+
+  if (firmaBruta && !firma) return Astro.redirect(`${Astro.url.pathname}?error=firma`, 303);
+
+  try {
+    await guardarHistoria(supabase, id, {
+      no_expediente: String(form.get('no_expediente') ?? '').trim(),
+      fecha: esFecha(fechaBruta) ? fechaBruta : hoyEnMexico(),
+      datos: leerDatosHistoria(form),
+      firma_tutor: firma,
+    });
+    return Astro.redirect(`${Astro.url.pathname}?guardado=1`, 303);
+  } catch (e) {
+    console.error('[admin] no se pudo guardar la historia:', e instanceof Error ? e.message : 'desconocido');
+    return Astro.redirect(`${Astro.url.pathname}?error=guardar`, 303);
+  }
+}
+
+let paciente: Paciente | null = null;
+let historia: HistoriaClinica | null = null;
+let fallo: string | null = null;
+
+try {
+  [paciente, historia] = await Promise.all([obtener(supabase, id), obtenerHistoria(supabase, id)]);
+} catch (e) {
+  console.error('[admin] no se pudo cargar la historia:', e instanceof Error ? e.message : 'desconocido');
+  fallo = 'No pudimos cargar la historia clínica. Vuelve a intentarlo en un momento.';
+}
+
+if (!paciente && !fallo) return new Response('No encontrado', { status: 404 });
+
+const params = Astro.url.searchParams;
+const guardado = params.get('guardado') === '1';
+const error = params.get('error');
+const datos = historia?.datos ?? {};
+const valor = (campo: string): string => {
+  const v = datos[campo];
+  return typeof v === 'string' ? v : '';
+};
+---
+
+<AdminLayout title={`Historia clínica de ${paciente?.nombre ?? 'paciente'}`} seccion="pacientes">
+  <div class="admin-head">
+    <div>
+      <h1>Historia clínica</h1>
+      {paciente && <p>{paciente.nombre}</p>}
+    </div>
+    <div class="acciones">
+      <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}/imprimir/historia`}>Imprimir</a>
+      <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}#expediente`}>← Volver a la ficha</a>
+    </div>
+  </div>
+
+  {fallo && <p class="aviso aviso--error" role="alert">{fallo}</p>}
+  {guardado && <p class="aviso aviso--ok" role="status">Historia clínica guardada.</p>}
+  {error === 'guardar' && (
+    <p class="aviso aviso--error" role="alert">No pudimos guardar. Vuelve a intentarlo en un momento.</p>
+  )}
+  {error === 'firma' && (
+    <p class="aviso aviso--error" role="alert">La firma no es válida. Bórrala y vuelve a firmar.</p>
+  )}
+
+  {
+    paciente && (
+      <form class="panel panel--formulario" method="post">
+        <div class="exp-seccion">
+          <div class="campos">
+            <div class="field">
+              <label for="no_expediente">No. de expediente</label>
+              <input id="no_expediente" name="no_expediente" type="text" maxlength="40" value={historia?.no_expediente ?? ''} />
+            </div>
+            <div class="field">
+              <label for="fecha">Fecha</label>
+              <input id="fecha" name="fecha" type="date" value={historia?.fecha ?? hoyEnMexico()} />
+            </div>
+          </div>
+        </div>
+
+        {SECCIONES_HISTORIA.map((seccion) => (
+          <section class="exp-seccion" aria-labelledby={`sec-${seccion.id}`}>
+            <h2 id={`sec-${seccion.id}`}>{seccion.titulo}</h2>
+            <div class="campos">
+              {seccion.campos.map((campo) => {
+                const nombre = nombreDeCampo(campo.id);
+                const actual = valor(campo.id);
+                const clase = campo.ancho || campo.tipo === 'area' ? 'field field--ancho' : 'field';
+                return (
+                  <div class={clase}>
+                    <label for={nombre}>{campo.etiqueta}</label>
+                    {campo.tipo === 'area' ? (
+                      <textarea id={nombre} name={nombre} rows="4" maxlength={MAX_AREA}>{actual}</textarea>
+                    ) : campo.tipo === 'opciones' ? (
+                      <select id={nombre} name={nombre}>
+                        <option value="">—</option>
+                        {campo.opciones.map((op) => (
+                          <option value={op} selected={op === actual}>{op}</option>
+                        ))}
+                      </select>
+                    ) : campo.tipo === 'fecha' ? (
+                      <input id={nombre} name={nombre} type="date" value={actual} />
+                    ) : (
+                      <>
+                        <input
+                          id={nombre}
+                          name={nombre}
+                          type="text"
+                          maxlength={campo.max ?? MAX_TEXTO}
+                          value={actual}
+                          list={campo.sugerencias ? `lista-${campo.id}` : undefined}
+                        />
+                        {campo.sugerencias && (
+                          <datalist id={`lista-${campo.id}`}>
+                            {campo.sugerencias.map((s) => <option value={s} />)}
+                          </datalist>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+
+        <section class="exp-seccion" aria-labelledby="sec-firma">
+          <h2 id="sec-firma">Firma del padre, madre o tutor</h2>
+          {historia?.firma_tutor && (
+            <p class="panel__texto">
+              Ya hay una firma guardada. Si firmas de nuevo, reemplaza a la anterior.
+              <br />
+              <img src={historia.firma_tutor} alt="Firma guardada" width="240" style="border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff" />
+            </p>
+          )}
+          <FirmaCanvas nombre="firma_tutor" etiqueta="Firma (opcional)" obligatoria={false} />
+        </section>
+
+        <div class="acciones acciones--fin">
+          <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${id}#expediente`}>Cancelar</a>
+          <button class="btn btn--primary btn--chico" type="submit">Guardar historia</button>
+        </div>
+      </form>
+    )
+  }
+</AdminLayout>

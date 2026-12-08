@@ -224,6 +224,66 @@ type PacienteEscribible = Pick<
   'solicitud_id' | 'nombre' | 'telefono' | 'tratamiento' | 'estado' | 'inicio' | 'notas'
 >;
 
+/** Respuestas del cuestionario de la historia. La forma la fija `historia-clinica.ts`. */
+export type DatosHistoria = Record<string, string | boolean | null | undefined>;
+
+/** TODO el expediente es dato de salud: nunca a logs, URLs ni `set:html`. */
+type HistoriaClinicaFila = {
+  id: string;
+  creado_en: string;
+  actualizado_en: string;
+  paciente_id: string;
+  no_expediente: string;
+  /** `date`: llega como 'AAAA-MM-DD'. */
+  fecha: string;
+  datos: DatosHistoria;
+  /** PNG en data-URL. Nunca se loguea. */
+  firma_tutor: string | null;
+  firmada_en: string | null;
+};
+
+type HistoriaClinicaEscribible = Pick<
+  HistoriaClinicaFila,
+  'no_expediente' | 'fecha' | 'datos' | 'firma_tutor' | 'firmada_en'
+>;
+
+export type Parentesco = 'paciente' | 'madre' | 'padre' | 'tutor';
+export const PARENTESCOS = ['paciente', 'madre', 'padre', 'tutor'] as const;
+export const ETIQUETA_PARENTESCO: Record<Parentesco, string> = {
+  paciente: 'El propio paciente',
+  madre: 'Madre',
+  padre: 'Padre',
+  tutor: 'Tutor',
+};
+
+type ConsentimientoFila = {
+  id: string;
+  creado_en: string;
+  paciente_id: string;
+  version_texto: string;
+  firmante_nombre: string;
+  parentesco: Parentesco;
+  autoriza_imagen: boolean;
+  firma: string;
+  firmado_en: string;
+};
+
+type NotaEvolucionFila = {
+  id: string;
+  creado_en: string;
+  actualizado_en: string;
+  paciente_id: string;
+  fecha: string;
+  procedimientos: string;
+  plan_proxima_cita: string;
+  indicaciones: string;
+};
+
+type NotaEvolucionEscribible = Pick<
+  NotaEvolucionFila,
+  'fecha' | 'procedimientos' | 'plan_proxima_cita' | 'indicaciones'
+>;
+
 /**
  * Los importes llegan como `string`, no como `number`.
  *
@@ -461,6 +521,33 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      historias_clinicas: {
+        Row: HistoriaClinicaFila;
+        Insert: Partial<HistoriaClinicaEscribible> & Pick<HistoriaClinicaFila, 'paciente_id'>;
+        Update: Partial<HistoriaClinicaEscribible>;
+        Relationships: [];
+      };
+      consentimientos: {
+        Row: ConsentimientoFila;
+        Insert: Pick<
+          ConsentimientoFila,
+          | 'paciente_id'
+          | 'version_texto'
+          | 'firmante_nombre'
+          | 'parentesco'
+          | 'autoriza_imagen'
+          | 'firma'
+        >;
+        // Evidencia: no se edita ni se borra (sin GRANT de UPDATE/DELETE en 0010).
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      notas_evolucion: {
+        Row: NotaEvolucionFila;
+        Insert: Partial<NotaEvolucionEscribible> & Pick<NotaEvolucionFila, 'paciente_id'>;
+        Update: Partial<NotaEvolucionEscribible>;
+        Relationships: [];
+      };
       planes_tratamiento: {
         Row: PlanFila;
         Insert: Partial<PlanEscribible> & Pick<PlanFila, 'paciente_id'>;
@@ -564,6 +651,9 @@ export type Database = {
 export type Solicitud = SolicitudFila;
 export type Paciente = PacienteFila;
 export type Consultorio = ConsultorioFila;
+export type HistoriaClinica = HistoriaClinicaFila;
+export type Consentimiento = ConsentimientoFila;
+export type NotaEvolucion = NotaEvolucionFila;
 export type Plan = PlanFila;
 export type Cuota = CuotaFila;
 export type Pago = PagoFila;
