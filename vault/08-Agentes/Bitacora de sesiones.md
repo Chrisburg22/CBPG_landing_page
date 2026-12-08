@@ -27,6 +27,14 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-07 — Modal de confirmación al registrar un pago
+
+- **Objetivo**: que la doctora confirme los datos del cobro antes de registrarlo.
+- **Cambios**: `src/pages/admin/pagos/nuevo.astro` (un `<dialog>` dentro del formulario con paciente, a qué corresponde, método, fecha, concepto, nota, saldo después y monto; script que intercepta el `submit`) y `src/styles/admin.css` (`.confirmar*`).
+- **Decisión**: el servidor no cambia; el modal es solo capa de cliente y sin JavaScript el formulario se envía directo. Si el monto no es válido no se abre el modal y responde el servidor. Un flag `data-confirmado` evita duplicar el pago con doble clic.
+- **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasaron. El flujo en navegador no se probó (requiere sesión de `/admin`).
+- **Pendiente**: probar el modal a mano con una cuenta de la doctora, en móvil también.
+
 ## 2026-11-04 — Rediseño editorial de la landing y movimiento
 
 - **Objetivo**: que la landing se sienta como un consultorio de autor y no como
