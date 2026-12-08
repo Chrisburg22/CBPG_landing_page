@@ -3,7 +3,9 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { fecha, obtener } from '@/lib/solicitudes';
 import { crearDesdeSolicitud, esEstadoPaciente, porSolicitud } from '@/lib/pacientes';
 import { limpiarProximaAccion, registrar } from '@/lib/seguimiento';
-import { ESTADOS_PACIENTE, ETIQUETA_ESTADO_PACIENTE, type Solicitud } from '@/lib/supabase/tipos';
+import { asignarSinFallar, listar as listarConsultorios } from '@/lib/consultorios';
+import SelectorConsultorios from '@/components/admin/SelectorConsultorios.astro';
+import { ESTADOS_PACIENTE, ETIQUETA_ESTADO_PACIENTE, type Consultorio, type Solicitud } from '@/lib/supabase/tipos';
 
 export const prerender = false;
 
@@ -20,11 +22,20 @@ function hoyEnMexico(): string {
 }
 
 let error: string | null = null;
+let consultorios: Consultorio[] = [];
+let elegidos: string[] = [];
+
+try {
+  consultorios = await listarConsultorios(supabase, { soloActivos: true });
+} catch (e) {
+  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
+}
 
 if (Astro.request.method === 'POST') {
   const datos = await Astro.request.formData();
   const estado = String(datos.get('estado') ?? '');
   const nombre = String(datos.get('nombre') ?? '').trim();
+  elegidos = datos.getAll('consultorio').map(String);
 
   if (!nombre) {
     error = 'El nombre no puede quedar vacío.';
@@ -62,7 +73,11 @@ if (Astro.request.method === 'POST') {
     // Fuera del try: si el redirect estuviera dentro y fallara, su error
     // acabaría en el catch de arriba y se reportaría como si la ficha no se
     // hubiera creado, cuando sí lo hizo.
-    if (creado) return Astro.redirect(`/admin/pacientes/${creado}?creado=1`, 303);
+    if (creado) {
+      const asignado = await asignarSinFallar(supabase, creado, elegidos);
+      if (!asignado) return Astro.redirect(`/admin/pacientes/${creado}?creado=1&error=consultorios`, 303);
+      return Astro.redirect(`/admin/pacientes/${creado}?creado=1`, 303);
+    }
   }
 }
 
@@ -144,6 +159,8 @@ if (yaConvertida) return Astro.redirect(`/admin/pacientes/${yaConvertida.id}`, 3
               ))}
             </select>
           </div>
+
+          <SelectorConsultorios consultorios={consultorios} seleccionados={elegidos} />
 
           <div class="field field--ancho">
             <label for="notas">Notas</label>

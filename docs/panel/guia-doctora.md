@@ -269,6 +269,20 @@ Si alguna cita no llegó, el botón dirá **«Google · N sin sincronizar»**; e
 toca **Reintentar ahora**. El panel es la fuente de verdad: si Google falla, la
 cita sigue guardada.
 
+### 11. Consultorios
+
+Si atiendes en varios lugares, dalos de alta una vez en **Pacientes → Administrar
+consultorios** (solo tú puedes verlo).
+
+1. Escribe el nombre y pulsa **Agregar**. Puedes renombrarlo cuando quieras.
+2. En la ficha de cada paciente, en **Editar datos**, marca **todos** los
+   consultorios a los que va. Uno puede ir a más de uno.
+3. Al agendar una cita o registrar un pago eliges **en cuál** fue. Si el paciente
+   va a uno solo, ya viene elegido.
+4. En **Agenda** y en **Pacientes** hay filtros por consultorio.
+5. Si cierras un consultorio, pulsa **Cerrar**: deja de ofrecerse, pero el
+   historial de pacientes, citas y pagos se conserva.
+
 ## Cómo leer el dinero
 
 | Término | Qué significa |

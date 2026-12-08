@@ -1,0 +1,144 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Icono from '@/components/admin/Icono.astro';
+import {
+  cambiarActivo,
+  crear,
+  esIdConsultorio,
+  limpiarNombre,
+  listar,
+  renombrar,
+} from '@/lib/consultorios';
+import type { Consultorio } from '@/lib/supabase/tipos';
+
+// Solo la doctora (prefijo /admin/consultorios en SOLO_DOCTORA) y RLS lo repite.
+export const prerender = false;
+
+const supabase = Astro.locals.supabase;
+
+// POST → redirect 303 → GET, como el resto del panel.
+if (Astro.request.method === 'POST') {
+  const datos = await Astro.request.formData();
+  const accion = String(datos.get('accion') ?? '');
+  const id = String(datos.get('id') ?? '');
+  const nombre = limpiarNombre(String(datos.get('nombre') ?? ''));
+
+  try {
+    if (accion === 'crear') {
+      if (!nombre) return Astro.redirect('/admin/consultorios?error=nombre', 303);
+      await crear(supabase, nombre);
+      return Astro.redirect('/admin/consultorios?creado=1', 303);
+    }
+    if (!esIdConsultorio(id)) return Astro.redirect('/admin/consultorios?error=guardar', 303);
+    if (accion === 'renombrar') {
+      if (!nombre) return Astro.redirect('/admin/consultorios?error=nombre', 303);
+      await renombrar(supabase, id, nombre);
+    } else if (accion === 'cerrar' || accion === 'abrir') {
+      await cambiarActivo(supabase, id, accion === 'abrir');
+    }
+    return Astro.redirect('/admin/consultorios?guardado=1', 303);
+  } catch (e) {
+    const mensaje = e instanceof Error ? e.message : 'desconocido';
+    console.error('[admin] consultorios:', mensaje);
+    return Astro.redirect(
+      `/admin/consultorios?error=${mensaje.startsWith('Ya existe') ? 'repetido' : 'guardar'}`,
+      303
+    );
+  }
+}
+
+let consultorios: Consultorio[] = [];
+let fallo: string | null = null;
+try {
+  consultorios = await listar(supabase);
+} catch (e) {
+  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
+  fallo = 'No pudimos cargar los consultorios. Vuelve a intentarlo en un momento.';
+}
+
+const params = Astro.url.searchParams;
+const error = params.get('error');
+const MENSAJES: Record<string, string> = {
+  nombre: 'El nombre no puede quedar vacío.',
+  repetido: 'Ya existe un consultorio con ese nombre.',
+  guardar: 'No se pudo guardar. Inténtalo otra vez.',
+};
+---
+
+<AdminLayout title="Consultorios" seccion="pacientes">
+  <div class="admin-head">
+    <div>
+      <h1>Consultorios</h1>
+      <p>Los lugares donde atiendes. Se asignan a cada paciente, cita y pago.</p>
+    </div>
+    <a class="btn btn--ghost btn--chico" href="/admin/pacientes">← Pacientes</a>
+  </div>
+
+  {fallo && <p class="aviso aviso--error" role="alert">{fallo}</p>}
+  {
+    error && (
+      <p class="aviso aviso--error" role="alert">
+        <Icono nombre="alerta" />
+        <span class="aviso__texto">{MENSAJES[error] ?? MENSAJES.guardar}</span>
+      </p>
+    )
+  }
+  {
+    (params.get('creado') === '1' || params.get('guardado') === '1') && (
+      <p class="aviso aviso--ok" role="status">
+        <Icono nombre="hecho" />
+        <span class="aviso__texto">Guardado.</span>
+      </p>
+    )
+  }
+
+  <form class="panel panel--formulario" method="post">
+    <input type="hidden" name="accion" value="crear" />
+    <h2 class="panel__titulo">Agregar consultorio</h2>
+    <div class="field">
+      <label for="nuevo-nombre">Nombre</label>
+      <input id="nuevo-nombre" name="nombre" type="text" maxlength="80" required autocomplete="off" />
+    </div>
+    <div class="acciones acciones--fin">
+      <button class="btn btn--primary btn--chico" type="submit">Agregar</button>
+    </div>
+  </form>
+
+  <section class="panel" aria-labelledby="titulo-lista">
+    <h2 class="panel__titulo" id="titulo-lista">
+      Tus consultorios <small>{consultorios.length}</small>
+    </h2>
+    {
+      consultorios.length === 0 && !fallo ? (
+        <p class="panel__texto">Todavía no hay ninguno. Agrega el primero arriba.</p>
+      ) : (
+        consultorios.map((c) => (
+          <div style="display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line)">
+            <form method="post" style="display: flex; gap: 8px; align-items: end; flex: 1 1 260px">
+              <input type="hidden" name="accion" value="renombrar" />
+              <input type="hidden" name="id" value={c.id} />
+              <div class="field" style="flex: 1">
+                <label for={`n-${c.id}`}>
+                  Nombre {!c.activo && <small>(cerrado)</small>}
+                </label>
+                <input id={`n-${c.id}`} name="nombre" type="text" maxlength="80" required value={c.nombre} />
+              </div>
+              <button class="btn btn--ghost btn--chico" type="submit">Guardar</button>
+            </form>
+            <form method="post">
+              <input type="hidden" name="accion" value={c.activo ? 'cerrar' : 'abrir'} />
+              <input type="hidden" name="id" value={c.id} />
+              <button class="btn btn--ghost btn--chico" type="submit">
+                {c.activo ? 'Cerrar' : 'Reabrir'}
+              </button>
+            </form>
+          </div>
+        ))
+      )
+    }
+    <p class="panel__texto" style="margin-top: 12px">
+      Cerrar un consultorio lo quita de las listas nuevas, pero conserva el historial de
+      sus pacientes, citas y pagos.
+    </p>
+  </section>
+</AdminLayout>

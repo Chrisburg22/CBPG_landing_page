@@ -4,10 +4,13 @@ import Icono from '@/components/admin/Icono.astro';
 import { paraSelector } from '@/lib/pacientes';
 import { aImporte, cuotasDe, esMetodoPago, esTipoPago, registrar, saldoDe } from '@/lib/pagos';
 import { dinero, fechaCorta, hoyEnMexico } from '@/lib/formato';
+import { aConsultorioOpcional, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
+import CampoConsultorio from '@/components/admin/CampoConsultorio.astro';
 import {
   ETIQUETA_METODO_PAGO,
   ETIQUETA_TIPO_PAGO,
   METODOS_PAGO,
+  type Consultorio,
   type CuotaConEstado,
   type SaldoPaciente,
   type TipoPago,
@@ -61,6 +64,7 @@ if (Astro.request.method === 'POST') {
         metodo,
         pagado_el: String(datos.get('pagado_el') ?? '') || hoyEnMexico(),
         nota: String(datos.get('nota') ?? '').slice(0, 1000),
+        consultorio_id: aConsultorioOpcional(datos.get('consultorio_id')),
       });
     } catch (e) {
       console.error('[admin] no se pudo registrar el pago:', e instanceof Error ? e.message : 'desconocido');
@@ -126,6 +130,19 @@ const cuotaInicial = cuotaElegida ?? cuotas[0] ?? null;
 const aplicaInicial = cuotaInicial ? `cuota:${cuotaInicial.id}` : 'mensualidad';
 const montoInicial = cuotaInicial ? Number(cuotaInicial.restante).toFixed(2) : '';
 const conceptoInicial = cuotaInicial ? `Mensualidad ${cuotaInicial.numero}` : '';
+
+// Consultorio del pago: se propone el del paciente si va a uno solo.
+let consultorios: Consultorio[] = [];
+let consultorioInicial: string | null = null;
+try {
+  consultorios = await listarConsultorios(supabase, { soloActivos: true });
+  if (pacienteId) {
+    const suyos = await deUnPaciente(supabase, pacienteId);
+    if (suyos.length === 1) consultorioInicial = suyos[0] ?? null;
+  }
+} catch (e) {
+  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
+}
 
 const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
 ---
@@ -256,6 +273,8 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
               <input id="pagado_el" name="pagado_el" type="date" value={hoyEnMexico()} />
             </div>
           </div>
+
+          <CampoConsultorio consultorios={consultorios} seleccionado={consultorioInicial} />
 
           <div class="field">
             <label for="concepto">Concepto</label>

@@ -204,6 +204,20 @@ type PacienteFila = {
   notas: string;
 };
 
+type ConsultorioFila = {
+  id: string;
+  creado_en: string;
+  nombre: string;
+  /** Desactivado = ya no se ofrece, pero el historial sigue apuntando a él. */
+  activo: boolean;
+};
+
+type PacienteConsultorioFila = {
+  paciente_id: string;
+  consultorio_id: string;
+  creado_en: string;
+};
+
 /** Lo que la doctora puede escribir. Espejo del GRANT por columna de 0002. */
 type PacienteEscribible = Pick<
   PacienteFila,
@@ -260,11 +274,21 @@ type PagoFila = {
   metodo: MetodoPago;
   pagado_el: string;
   nota: string;
+  /** Consultorio donde se cobró. Nulo en lo anterior a 0009. */
+  consultorio_id: string | null;
 };
 
 type PagoEscribible = Pick<
   PagoFila,
-  'paciente_id' | 'cuota_id' | 'tipo' | 'concepto' | 'monto' | 'metodo' | 'pagado_el' | 'nota'
+  | 'paciente_id'
+  | 'cuota_id'
+  | 'tipo'
+  | 'concepto'
+  | 'monto'
+  | 'metodo'
+  | 'pagado_el'
+  | 'nota'
+  | 'consultorio_id'
 >;
 
 /** Cuota con lo pagado y su estado, ya derivados. Vista, no tabla: solo lectura. */
@@ -340,6 +364,8 @@ type CitaFila = {
   google_evento_id: string;
   google_sync: EstadoSync;
   google_error: string;
+  /** Consultorio donde es la cita. Nulo en lo anterior a 0009. */
+  consultorio_id: string | null;
 };
 
 type CitaEscribible = Pick<
@@ -351,6 +377,7 @@ type CitaEscribible = Pick<
   | 'tipo'
   | 'estado'
   | 'nota'
+  | 'consultorio_id'
   | 'google_evento_id'
   | 'google_sync'
   | 'google_error'
@@ -419,6 +446,19 @@ export type Database = {
         // `nombre` es lo único imprescindible: el resto tiene default en la base.
         Insert: Partial<PacienteEscribible> & Pick<PacienteFila, 'nombre'>;
         Update: Partial<PacienteEscribible>;
+        Relationships: [];
+      };
+      consultorios: {
+        Row: ConsultorioFila;
+        Insert: Pick<ConsultorioFila, 'nombre'>;
+        Update: Partial<Pick<ConsultorioFila, 'nombre' | 'activo'>>;
+        Relationships: [];
+      };
+      paciente_consultorios: {
+        Row: PacienteConsultorioFila;
+        Insert: Pick<PacienteConsultorioFila, 'paciente_id' | 'consultorio_id'>;
+        // Se asigna y se quita; no se edita.
+        Update: Record<string, never>;
         Relationships: [];
       };
       planes_tratamiento: {
@@ -523,6 +563,7 @@ export type Database = {
 
 export type Solicitud = SolicitudFila;
 export type Paciente = PacienteFila;
+export type Consultorio = ConsultorioFila;
 export type Plan = PlanFila;
 export type Cuota = CuotaFila;
 export type Pago = PagoFila;

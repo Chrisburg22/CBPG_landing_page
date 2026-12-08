@@ -11,6 +11,7 @@ import {
 import { sincronizacionActiva } from '@/lib/google/almacen';
 import { reintentar, sincronizar } from '@/lib/google/sincronizar';
 import { porSolicitud as pacienteDeSolicitud } from '@/lib/pacientes';
+import { esIdConsultorio, listar as listarConsultorios, nombresPorId } from '@/lib/consultorios';
 import { registrar } from '@/lib/seguimiento';
 import { aTelefono, aWhatsappCita } from '@/lib/contacto-directo';
 import {
@@ -36,6 +37,7 @@ import {
   ETIQUETA_ESTADO_CITA,
   ETIQUETA_TIPO_CITA,
   type Cita,
+  type Consultorio,
   type EstadoCita,
 } from '@/lib/supabase/tipos';
 
@@ -94,6 +96,8 @@ const dia = diaParam && /^\d{4}-\d{2}-\d{2}$/.test(diaParam) ? diaParam : hoy;
 const estadoParam = params.get('estado');
 const estado = esEstadoCita(estadoParam) ? estadoParam : undefined;
 const soloMias = params.get('mias') === '1';
+const consultorioParam = params.get('consultorio');
+const consultorioId = esIdConsultorio(consultorioParam) ? consultorioParam : undefined;
 const citaParam = params.get('cita');
 const guardado = params.get('guardado') === '1';
 const errorGuardar = params.get('error') === '1';
@@ -108,6 +112,7 @@ const salto = vista === 'semana' ? 7 : 1;
 
 let todas: Cita[] = [];
 let semanaEntera: Cita[] = [];
+let consultorios: Consultorio[] = [];
 let sinSincronizar = 0;
 let integracionActiva = false;
 let elegida: Cita | null = null;
@@ -115,14 +120,16 @@ let yaPaciente: { id: string; nombre: string } | null = null;
 let fallo: string | null = null;
 
 try {
-  const [lista, semana, pendientes, activa, cita] = await Promise.all([
+  const [lista, semana, pendientes, activa, cita, todosConsultorios] = await Promise.all([
     listarEntre(supabase, primerDia, ultimoDia),
     // Para el selector de días del teléfono: cuántas citas tiene cada día.
     vista === 'semana' ? Promise.resolve(null) : listarEntre(supabase, lunes, sumarDias(lunes, 5)),
     pendientesDeSincronizar(supabase, 100),
     sincronizacionActiva(),
     citaParam ? obtenerCita(supabase, citaParam) : Promise.resolve(null),
+    listarConsultorios(supabase),
   ]);
+  consultorios = todosConsultorios;
   todas = lista;
   semanaEntera = semana ?? lista;
   sinSincronizar = pendientes.length;
@@ -141,8 +148,12 @@ try {
 // tienen que salir de todas las citas del rango, no solo de las filtradas.
 const usuario = Astro.locals.user?.id;
 const citas = todas.filter(
-  (c) => (!estado || c.estado === estado) && (!soloMias || c.responsable === usuario)
+  (c) =>
+    (!estado || c.estado === estado) &&
+    (!soloMias || c.responsable === usuario) &&
+    (!consultorioId || c.consultorio_id === consultorioId)
 );
+const nombreDe = nombresPorId(consultorios);
 const cuenta = Object.fromEntries(
   ESTADOS_CITA.map((e) => [e, todas.filter((c) => c.estado === e).length])
 ) as Record<EstadoCita, number>;
@@ -211,7 +222,7 @@ const claseBloque = (b: Bloque) =>
         {todas.length} {todas.length === 1 ? 'cita' : 'citas'}
         {atendidas > 0 && ` · ${atendidas} ${atendidas === 1 ? 'atendida' : 'atendidas'}`}
         {noAsistio > 0 && ` · ${noAsistio} no ${noAsistio === 1 ? 'asistió' : 'asistieron'}`}
-        {(estado || soloMias) && ` · ${citas.length} con este filtro`}
+        {(estado || soloMias || consultorioId) && ` · ${citas.length} con este filtro`}
       </p>
     </div>
     <div class="acciones">
@@ -323,6 +334,23 @@ const claseBloque = (b: Bloque) =>
         <Icono nombre="paciente" tam={16} /> Solo las mías
       </a>
     </nav>
+
+    {
+      consultorios.length > 0 && (
+        <nav class="fchips" aria-label="Filtrar por consultorio">
+          <a class="fchip" href={enlace({ consultorio: undefined })} aria-current={!consultorioId ? 'true' : undefined}>
+            Todos los consultorios
+          </a>
+          {consultorios
+            .filter((c) => c.activo || c.id === consultorioId)
+            .map((c) => (
+              <a class="fchip" href={enlace({ consultorio: c.id })} aria-current={c.id === consultorioId ? 'true' : undefined}>
+                {c.nombre}
+              </a>
+            ))}
+        </nav>
+      )
+    }
   </div>
 
   {/* En el teléfono la semana no cabe: se elige el día aquí. */}
@@ -439,6 +467,7 @@ const claseBloque = (b: Bloque) =>
       <div class="leyenda" aria-hidden="true">
         <span><i style="background: var(--clay-50); border-color: var(--clay-200)" />Valoración</span>
         <span><i style="background: var(--teal-50); border-color: var(--teal-200)" />Control</span>
+        <span><i style="background: var(--neutral-50); border-color: var(--ink-soft)" />Extraoficial</span>
         <span><i style="background: var(--bad-50); border-color: var(--bad-200)" />No asistió</span>
         <span>
           <i style="background: repeating-linear-gradient(135deg, var(--neutral-50) 0 3px, var(--surface) 3px 6px); border-color: var(--line)" />
@@ -469,6 +498,12 @@ const claseBloque = (b: Bloque) =>
                   <>
                     <dt>Teléfono</dt>
                     <dd>{elegida.telefono_contacto}</dd>
+                  </>
+                )}
+                {elegida.consultorio_id && (
+                  <>
+                    <dt>Consultorio</dt>
+                    <dd>{nombreDe.get(elegida.consultorio_id) ?? '—'}</dd>
                   </>
                 )}
                 <dt>De quién</dt>

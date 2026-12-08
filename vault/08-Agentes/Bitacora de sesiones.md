@@ -28,6 +28,14 @@ historial completo.
 ```
 
 
+
+## 2026-12-07 — Consultorios por paciente, cita y pago
+
+- **Objetivo**: la doctora atiende en varios consultorios y un paciente puede ir a más de uno.
+- **Cambios**: migración `0009_consultorios.sql` (tablas `consultorios` y `paciente_consultorios`; `citas.consultorio_id` y `pagos.consultorio_id`); `src/lib/consultorios.ts`; pantalla `/admin/consultorios` (solo doctora); selector múltiple en alta, conversión y edición de paciente; selector único en cita y pago; filtros en agenda y pacientes; el recibo muestra el consultorio. Nuevo estilo `bloque--extraoficial` en la agenda.
+- **Decisión**: relación muchos a muchos paciente↔consultorio; cada cita y pago guardan UN consultorio. Los consultorios se desactivan, no se borran. `paciente_consultorios` solo la lee la doctora (como `pacientes`), así que recepción elige el consultorio a mano al agendar.
+- **Pendiente**: aplicar `0009` al remoto antes de desplegar. El evento de Google Calendar no incluye el consultorio todavía.
+
 ## 2026-12-07 — Ajustes pedidos por la doctora tras usar el panel
 
 - **Objetivo**: aplicar cinco correcciones de uso real en iPad.

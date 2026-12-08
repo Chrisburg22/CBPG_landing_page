@@ -26,6 +26,7 @@ export interface DatosCita {
   duracion_min: number;
   tipo: TipoCita;
   nota: string;
+  consultorio_id: string | null;
 }
 
 export interface FiltroAgenda {
@@ -131,6 +132,7 @@ export interface CambiosCita {
   nombre_contacto?: string;
   telefono_contacto?: string;
   nota?: string;
+  consultorio_id?: string | null;
 }
 
 export async function actualizar(
