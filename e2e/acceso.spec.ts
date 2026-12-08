@@ -5,7 +5,7 @@ test.describe('Acceso al panel', () => {
   test('sin sesión, /admin manda a la pantalla de acceso', async ({ page }) => {
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin\/login$/);
-    await expect(page.getByRole('heading', { name: 'Panel de solicitudes' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Panel del consultorio' })).toBeVisible();
   });
 
   test('el panel no es indexable', async ({ request }) => {

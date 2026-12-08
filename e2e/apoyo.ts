@@ -348,3 +348,18 @@ export async function enviarFormulario(
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Solicitar valoración' }).click();
 }
+
+/**
+ * Guarda el pago que ya está llenado en /admin/pagos/nuevo.
+ *
+ * Dos cosas cambiaron en el formulario: el consultorio es obligatorio cuando hay
+ * consultorios dados de alta (se elige el primero que haya), y con un monto
+ * válido el envío pasa antes por un resumen que hay que confirmar. Con un monto
+ * que no vale no hay resumen: el servidor responde directo (`confirmar: false`).
+ */
+export async function guardarPago(page: Page, { confirmar = true } = {}): Promise<void> {
+  const consultorio = page.locator('#consultorio_id');
+  if (await consultorio.count()) await consultorio.selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Guardar pago' }).click();
+  if (confirmar) await page.getByRole('button', { name: 'Confirmar y registrar' }).click();
+}

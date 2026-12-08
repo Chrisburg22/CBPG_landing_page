@@ -42,13 +42,13 @@ test.describe('Agenda', () => {
     await expect(page).toHaveURL(/\/admin\/agenda\/nueva/);
 
     // El formulario llega precargado con lo que la persona puso en el sitio.
-    await expect(page.getByLabel('Nombre de quien viene')).toHaveValue(nombre);
+    await expect(page.getByLabel('Nombre del paciente')).toHaveValue(nombre);
     await expect(page.getByLabel('Teléfono')).toHaveValue('3312345678');
 
     const dia = diaEnMexico(1);
-    await page.getByLabel('Fecha y hora').fill(`${dia}T16:30`);
+    await page.locator('#inicia_en').fill(`${dia}T16:30`);
     await page.getByLabel('Duración (minutos)').fill('45');
-    await page.getByLabel('Tipo').selectOption('valoracion');
+    await page.locator('#tipo').selectOption('valoracion');
     await page.getByLabel('Nota para la agenda').fill('Viene acompañada');
     await page.getByRole('button', { name: 'Guardar cita' }).click();
 
@@ -86,7 +86,7 @@ test.describe('Agenda', () => {
     });
 
     await entrarAlPanel(page, `/admin/agenda/${citaId}`);
-    await page.getByLabel('Fecha y hora').fill(`${dia}T09:00`);
+    await page.locator('#inicia_en').fill(`${dia}T09:00`);
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByText('Guardado.')).toBeVisible();
 
@@ -118,7 +118,7 @@ test.describe('Agenda', () => {
     // que haya aceptado el tratamiento.
     await expect(page.getByRole('link', { name: 'Convertir en paciente' })).toHaveCount(0);
 
-    await page.getByLabel('Cómo quedó esta cita').selectOption('atendida');
+    await page.locator('#estado').selectOption('atendida');
     await page.getByRole('button', { name: 'Guardar asistencia' }).click();
     await expect(page.getByText('Guardado.')).toBeVisible();
 
@@ -143,7 +143,7 @@ test.describe('Agenda', () => {
     });
 
     await entrarAlPanel(page, `/admin/agenda/${citaId}`);
-    await page.getByLabel('Cómo quedó esta cita').selectOption('cancelada');
+    await page.locator('#estado').selectOption('cancelada');
     await page.getByRole('button', { name: 'Guardar asistencia' }).click();
     await expect(page.getByText('Guardado.')).toBeVisible();
 
@@ -210,7 +210,7 @@ test.describe('Agenda', () => {
     const pacienteId = await sembrarPaciente({ nombre, telefono: '3312345678' });
 
     await entrarAlPanel(page, `/admin/agenda/nueva?paciente=${pacienteId}`);
-    await page.getByLabel('Fecha y hora').fill(`${diaEnMexico(2)}T11:00`);
+    await page.locator('#inicia_en').fill(`${diaEnMexico(2)}T11:00`);
     // Dos clics seguidos: sin la guarda del layout, el segundo envío llegaba
     // antes de que la primera respuesta redirigiera y se creaban dos citas.
     await page.getByRole('button', { name: 'Guardar cita' }).dblclick();
@@ -228,11 +228,11 @@ test.describe('Agenda', () => {
     await entrarAlPanel(page, `/admin/pacientes/${pacienteId}`);
     await page.getByRole('link', { name: '+ Agendar' }).click();
     await expect(page).toHaveURL(new RegExp(`paciente=${pacienteId}`));
-    await expect(page.getByLabel('Nombre de quien viene')).toHaveValue(nombre);
+    await expect(page.getByLabel('Nombre del paciente')).toHaveValue(nombre);
 
     const dia = diaEnMexico(3);
-    await page.getByLabel('Fecha y hora').fill(`${dia}T12:00`);
-    await page.getByLabel('Tipo').selectOption('control');
+    await page.locator('#inicia_en').fill(`${dia}T12:00`);
+    await page.locator('#tipo').selectOption('control');
     await page.getByRole('button', { name: 'Guardar cita' }).click();
     await page.waitForURL('**/admin/agenda?**');
 

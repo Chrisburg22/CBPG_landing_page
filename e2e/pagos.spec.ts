@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   cuotasDePaciente,
   entrarAlPanel,
+  guardarPago,
   limpiar,
   nombreDePrueba,
   saldoDePaciente,
@@ -60,7 +61,7 @@ test.describe('Plan de tratamiento y pagos', () => {
     // 10000 entre 3 no da un número exacto: es justo el caso donde un redondeo
     // ingenuo deja un centavo sin cobrar para siempre.
     await page.getByLabel('Costo total').fill('10000');
-    await page.getByLabel('Enganche').fill('0');
+    await page.getByLabel('Adelanto').fill('0');
     await page.getByLabel('Mensualidades').fill('3');
     await page.getByLabel('Día de corte').fill('15');
     await page.getByRole('button', { name: 'Crear plan' }).click();
@@ -84,7 +85,7 @@ test.describe('Plan de tratamiento y pagos', () => {
     await page.goto(`/admin/pagos/nuevo?paciente=${pacienteId}`);
     await page.getByLabel('Monto').fill('1000');
     await page.getByLabel('Concepto').fill('Mensualidad 1');
-    await page.getByRole('button', { name: 'Guardar pago' }).click();
+    await guardarPago(page);
 
     await expect(page).toHaveURL(new RegExp(`/admin/pagos/recibo/[0-9a-f-]{36}`));
     await expect(page.getByRole('heading', { name: 'Recibo de pago' })).toBeVisible();
@@ -128,7 +129,7 @@ test.describe('Plan de tratamiento y pagos', () => {
 
     await page.goto(`/admin/pagos/nuevo?paciente=${pacienteId}`);
     await page.getByLabel('Monto').fill('2500');
-    await page.getByRole('button', { name: 'Guardar pago' }).click();
+    await guardarPago(page);
     await expect(page.getByRole('heading', { name: 'Recibo de pago' })).toBeVisible();
 
     // Cambian los términos: menos mensualidades, otro precio. El calendario se
@@ -148,7 +149,7 @@ test.describe('Plan de tratamiento y pagos', () => {
   test('el monto tiene que ser un número mayor que cero', async ({ page }) => {
     await entrarAlPanel(page, `/admin/pagos/nuevo?paciente=${pacienteId}`);
     await page.getByLabel('Monto').fill('0');
-    await page.getByRole('button', { name: 'Guardar pago' }).click();
+    await guardarPago(page, { confirmar: false });
     await expect(page.getByText('mayor que cero')).toBeVisible();
 
     // Y no se registró nada.
@@ -158,15 +159,16 @@ test.describe('Plan de tratamiento y pagos', () => {
   test('un pago mal tecleado se puede quitar', async ({ page }) => {
     await entrarAlPanel(page, `/admin/pagos/nuevo?paciente=${pacienteId}`);
     await page.getByLabel('Monto').fill('500');
-    await page.getByRole('button', { name: 'Guardar pago' }).click();
+    await guardarPago(page);
     await expect(page.getByRole('heading', { name: 'Recibo de pago' })).toBeVisible();
 
     await page.goto(`/admin/pagos?q=${encodeURIComponent(nombre)}`);
     const fila = page.locator('tr', { hasText: nombre });
     await expect(fila).toBeVisible();
 
-    page.once('dialog', (d) => d.accept());
     await fila.getByRole('button', { name: 'Quitar' }).click();
-    await expect(page.locator('tr', { hasText: nombre })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Sí, continuar' }).click();
+    // El paciente sigue en la lista de saldos; lo que desaparece es el movimiento.
+    await expect(page.getByRole('button', { name: 'Quitar' })).toHaveCount(0);
   });
 });
