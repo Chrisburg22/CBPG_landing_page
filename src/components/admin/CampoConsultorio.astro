@@ -1,0 +1,37 @@
+---
+/**
+ * Un solo consultorio para una cita o un pago: el de ese día, el de ese cobro.
+ *
+ * Se ofrecen los activos, más el ya guardado aunque se haya cerrado, para que
+ * editar una cita vieja no lo borre en silencio. Sin consultorios dados de alta
+ * el campo no estorba: se omite.
+ */
+import type { Consultorio } from '@/lib/supabase/tipos';
+
+interface Props {
+  consultorios: Consultorio[];
+  seleccionado?: string | null;
+}
+
+const { consultorios, seleccionado = null } = Astro.props as Props;
+const visibles = consultorios.filter((c) => c.activo || c.id === seleccionado);
+---
+
+{
+  visibles.length > 0 && (
+    <div class="field">
+      <label for="consultorio_id">Consultorio</label>
+      <select id="consultorio_id" name="consultorio_id">
+        <option value="" selected={!seleccionado}>
+          Sin asignar
+        </option>
+        {visibles.map((c) => (
+          <option value={c.id} selected={c.id === seleccionado}>
+            {c.nombre}
+            {!c.activo ? ' (cerrado)' : ''}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}

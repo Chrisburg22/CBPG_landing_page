@@ -4,13 +4,20 @@ import Icono from '@/components/admin/Icono.astro';
 import { aDuracion, crear, esTipoCita, listarDelDia, obtener as obtenerCita } from '@/lib/citas';
 import { obtener as obtenerSolicitud, cambiarEstado } from '@/lib/solicitudes';
 import { obtener as obtenerPaciente } from '@/lib/pacientes';
+import { aConsultorioOpcional, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
+import CampoConsultorio from '@/components/admin/CampoConsultorio.astro';
 import { registrar } from '@/lib/seguimiento';
 import { sincronizacionActiva } from '@/lib/google/almacen';
 import { sincronizar } from '@/lib/google/sincronizar';
 import { APERTURA, CIERRE } from '@/lib/horario';
 import { iniciales } from '@/lib/formato';
 import { aCampoLocal, deMexicoAIso, diaEnMexico, diaLargo, partesEnMexico } from '@/lib/tiempo';
-import { ETIQUETA_ESTADO, ETIQUETA_TIPO_CITA, TIPOS_CITA } from '@/lib/supabase/tipos';
+import {
+  ETIQUETA_ESTADO,
+  ETIQUETA_TIPO_CITA,
+  TIPOS_CITA,
+  type Consultorio,
+} from '@/lib/supabase/tipos';
 
 export const prerender = false;
 
@@ -49,6 +56,21 @@ if (solicitudId) {
   }
 }
 
+/** Consultorios que se ofrecen, y el que viene marcado de entrada. */
+let consultorios: Consultorio[] = [];
+let consultorioInicial: string | null = null;
+try {
+  consultorios = await listarConsultorios(supabase, { soloActivos: true });
+  // Si el paciente va a un solo consultorio, ese es el que se propone. Con
+  // varios no se adivina: quien agenda sabe a cuál va esta vez.
+  if (pacienteId) {
+    const suyos = await deUnPaciente(supabase, pacienteId);
+    if (suyos.length === 1) consultorioInicial = suyos[0] ?? null;
+  }
+} catch (e) {
+  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
+}
+
 let error: string | null = null;
 /** Lo tecleado, para no vaciar el formulario cuando algo no cuadra. */
 let enviado: { cuando: string; duracion: string; tipo: string; nota: string } | null = null;
@@ -62,6 +84,8 @@ if (Astro.request.method === 'POST') {
   const tipo = String(datos.get('tipo') ?? '');
   const duracion = aDuracion(String(datos.get('duracion_min') ?? ''));
   const nota = String(datos.get('nota') ?? '').slice(0, 1000);
+  const consultorioId = aConsultorioOpcional(datos.get('consultorio_id'));
+  consultorioInicial = consultorioId;
 
   // La hora llega como hora de pared ('2026-09-11T16:30'). Convertirla aquí y
   // no en el navegador es lo que evita que la cita se mueva seis horas: este
@@ -72,7 +96,7 @@ if (Astro.request.method === 'POST') {
   telefonoSugerido = telefono;
   enviado = { cuando, duracion: String(datos.get('duracion_min') ?? ''), tipo, nota };
 
-  if (!nombre) error = 'Falta el nombre de quien viene.';
+  if (!nombre) error = 'Falta el nombre del paciente.';
   else if (!iniciaEn) error = 'Falta la fecha y la hora.';
   else if (!duracion) error = 'La duración tiene que ir entre 5 y 480 minutos.';
   else if (!esTipoCita(tipo)) error = 'Ese tipo de cita no existe.';
@@ -91,6 +115,7 @@ if (Astro.request.method === 'POST') {
           duracion_min: duracion,
           tipo,
           nota,
+          consultorio_id: consultorioId,
         },
         activa
       );
@@ -210,7 +235,7 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
         }
         <div class="campos-2">
           <div class="field">
-            <label for="nombre">Nombre de quien viene</label>
+            <label for="nombre">Nombre del paciente</label>
             <input id="nombre" name="nombre" required maxlength="120" autocomplete="off" value={nombreSugerido} />
           </div>
           <div class="field">
@@ -241,6 +266,7 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
               ))}
             </select>
           </div>
+          <CampoConsultorio consultorios={consultorios} seleccionado={consultorioInicial} />
           <div class="field">
             <label for="duracion_min">Duración (minutos)</label>
             <input id="duracion_min" name="duracion_min" type="number" min="5" max="480" step="5" required value={duracionInicial} />

@@ -163,6 +163,18 @@ const porConfirmar = citasPorDelante.filter(
 );
 
 const vencidas = cobros.filter((c) => c.estado === 'vencida');
+// Un paciente con varias mensualidades vencidas era una tarjeta por cuota,
+// casi idénticas. Se agrupan por paciente; el `Map` conserva el orden de
+// `porCobrar` (la más antigua primero), así que el más atrasado queda arriba.
+const vencidasPorPaciente = [
+  ...vencidas
+    .reduce((grupos, c) => {
+      const lista = grupos.get(c.paciente_id) ?? [];
+      lista.push(c);
+      return grupos.set(c.paciente_id, lista);
+    }, new Map<string, typeof vencidas>())
+    .values(),
+];
 const pendientesHoy = pendientes.length + seguimientos.length + porConfirmar.length + vencidas.length;
 
 /** Estado de Google de las citas de hoy, en una palabra. */
@@ -421,9 +433,13 @@ const pasos = metricas
               <a href="/admin/pagos">Ir a pagos</a>
             </div>
             <ul class="cola__lista">
-              {vencidas.map((c) => {
+              {vencidasPorPaciente.map((cuotas) => {
+                const c = cuotas[0]!;
                 const nombre = nombresPaciente.get(c.paciente_id) ?? 'Paciente';
                 const telefono = telefonos.get(c.paciente_id) ?? '';
+                const varias = cuotas.length > 1;
+                const total = cuotas.reduce((suma, q) => suma + Number(q.restante), 0);
+                const sinRecordar = cuotas.filter((q) => !recordatorios.get(q.id)).length;
                 const aviso = recordatorios.get(c.id);
                 return (
                   <li class="cola__fila">
@@ -433,13 +449,26 @@ const pasos = metricas
                     <div class="cola__quien">
                       <a href={`/admin/pacientes/${c.paciente_id}`}>{nombre}</a>
                       <span class="tabla__sec">
-                        Mensualidad {c.numero} · {dineroCorto(c.restante)} ·{' '}
-                        {aviso ? `recordada ${haceCuanto(diaEnMexico(aviso.creado_en), hoy)}` : 'sin recordar'}
+                        {varias
+                          ? `${cuotas.length} mensualidades · ${dineroCorto(total)} · ${
+                              sinRecordar === cuotas.length
+                                ? 'sin recordar'
+                                : `${sinRecordar} sin recordar`
+                            }`
+                          : `Mensualidad ${c.numero} · ${dineroCorto(c.restante)} · ${
+                              aviso ? `recordada ${haceCuanto(diaEnMexico(aviso.creado_en), hoy)}` : 'sin recordar'
+                            }`}
                       </span>
                     </div>
-                    <span class="cola__cuando cola__cuando--tarde">venció {fechaCorta(c.vence_el)}</span>
+                    <span class="cola__cuando cola__cuando--tarde">
+                      {varias ? 'desde ' : 'venció '}
+                      {fechaCorta(c.vence_el)}
+                    </span>
                     <div class="cola__accion">
-                      {telefono ? (
+                      {/* Con varias cuotas el mensaje de WhatsApp hablaría solo de
+                          la primera: se manda a la ficha, donde cada una se cobra
+                          y queda registrada por separado. */}
+                      {telefono && !varias ? (
                         <a
                           class="btn btn--ghost btn--chico"
                           href={aWhatsappCobro(telefono, {
@@ -456,7 +485,7 @@ const pasos = metricas
                         </a>
                       ) : (
                         <a class="btn btn--ghost btn--chico" href={`/admin/pacientes/${c.paciente_id}`}>
-                          Ver ficha
+                          {varias ? 'Ver cuotas' : 'Ver ficha'}
                         </a>
                       )}
                     </div>

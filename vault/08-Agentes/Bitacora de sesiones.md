@@ -33,6 +33,27 @@ historial completo.
 - **Cambios**: `src/pages/admin/pagos/recibo/[id]/pdf.ts` (GET, SSR, genera el PDF con la sesión de quien pregunta), `src/lib/recibo-pdf.ts` (escritor de PDF mínimo, Helvetica WinAnsi, sin dependencias), botones y script en `recibo/[id].astro`, estilos en `recibo.css`.
 - **Decisión**: no se añadió `pdf-lib` (la instalación no se autorizó); el PDF se escribe a mano porque el recibo es una hoja de texto y líneas. «Compartir» usa Web Share API con archivo y, si el navegador no puede, descarga el PDF. «Descargar o imprimir» abre el PDF en pestaña nueva, cuyo visor trae ambas cosas.
 - **Pendientes**: probar en un teléfono real (hoja de compartir) y correr `pnpm test` con `.env` enlazado; en este worktree no hay `.env`, solo pasaron `pnpm check` y el render del PDF.
+## 2026-12-07 — Consultorios por paciente, cita y pago
+
+- **Objetivo**: la doctora atiende en varios consultorios y un paciente puede ir a más de uno.
+- **Cambios**: migración `0009_consultorios.sql` (tablas `consultorios` y `paciente_consultorios`; `citas.consultorio_id` y `pagos.consultorio_id`); `src/lib/consultorios.ts`; pantalla `/admin/consultorios` (solo doctora); selector múltiple en alta, conversión y edición de paciente; selector único en cita y pago; filtros en agenda y pacientes; el recibo muestra el consultorio. Nuevo estilo `bloque--extraoficial` en la agenda.
+- **Decisión**: relación muchos a muchos paciente↔consultorio; cada cita y pago guardan UN consultorio. Los consultorios se desactivan, no se borran. `paciente_consultorios` solo la lee la doctora (como `pacientes`), así que recepción elige el consultorio a mano al agendar.
+- **Pendiente**: `0009` ya está aplicada en el remoto. El evento de Google Calendar no incluye el consultorio todavía.
+
+## 2026-12-07 — Ajustes pedidos por la doctora tras usar el panel
+
+- **Objetivo**: aplicar cinco correcciones de uso real en iPad.
+- **Cambios**: «Enganche» se muestra como «Adelanto» (solo etiqueta; el valor en BD sigue siendo `enganche`); el recibo ofrece «Enviar por WhatsApp» (`aWhatsappRecibo` en `contacto-directo.ts`) y deja «Imprimir» como secundario; nuevo tipo de cita `extraoficial` (migración `0008`); «Nombre de quien viene» pasa a «Nombre del paciente»; el sábado trabaja de 9 a 19 (`horario.ts`, `site.ts`).
+- **Decisión**: el horario público de la landing también cambió a «Lun a Sáb · 9:00 – 19:00» para no contradecir la agenda; confirmar con la doctora.
+- **Pendiente**: `0008_citas_tipo_extraoficial.sql` ya está aplicada en el remoto.
+
+## 2026-12-07 — Modal de confirmación al registrar un pago
+
+- **Objetivo**: que la doctora confirme los datos del cobro antes de registrarlo.
+- **Cambios**: `src/pages/admin/pagos/nuevo.astro` (un `<dialog>` dentro del formulario con paciente, a qué corresponde, método, fecha, concepto, nota, saldo después y monto; script que intercepta el `submit`) y `src/styles/admin.css` (`.confirmar*`).
+- **Decisión**: el servidor no cambia; el modal es solo capa de cliente y sin JavaScript el formulario se envía directo. Si el monto no es válido no se abre el modal y responde el servidor. Un flag `data-confirmado` evita duplicar el pago con doble clic.
+- **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasaron. El flujo en navegador no se probó (requiere sesión de `/admin`).
+- **Pendiente**: probar el modal a mano con una cuenta de la doctora, en móvil también.
 
 ## 2026-11-04 — Rediseño editorial de la landing y movimiento
 

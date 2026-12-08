@@ -130,7 +130,7 @@ body.admin {
   border: 2px solid var(--surface);
   background: var(--clay-500);
   color: #fff;
-  font-size: 10.5px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   line-height: 13px;
   text-align: center;
@@ -177,7 +177,7 @@ body.admin {
   }
   .nav-panel__lista { flex-direction: row; gap: 4px; }
   .nav-panel__lista > li { flex: 1; min-width: 0; }
-  .nav-panel__enlace { min-height: 52px; font-size: var(--text-2xs); }
+  .nav-panel__enlace { min-height: 52px; font-size: var(--text-xs); }
   .marco__col > .admin-main {
     padding-inline: 16px;
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
@@ -188,7 +188,7 @@ body.admin {
 /* En un teléfono de 320 px cinco pestañas dejan 62 px cada una: la etiqueta
    más larga necesita un punto menos para no cortarse. */
 @media (max-width: 380px) {
-  .nav-panel__enlace { font-size: 10px; letter-spacing: -0.01em; }
+  .nav-panel__enlace { font-size: var(--text-2xs); letter-spacing: -0.02em; }
 }
 
 /* ---------- Barra superior ---------- */
@@ -404,6 +404,27 @@ body.admin {
 
 /* Chip de filtro: enlaces con conteo. */
 .fchips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* En teléfono los filtros de estado ocupaban hasta cuatro filas y la lista
+   quedaba bajo el doblez. Una sola fila que se desliza deja ver los datos
+   antes. Solo `nav.fchips`: el otro `.fchips` lleva un menú desplegable que
+   un contenedor con scroll recortaría. Los chips son enlaces, así que el
+   teclado los recorre y el navegador desplaza hasta el enfocado. */
+@media (max-width: 639px) {
+  nav.fchips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* Sangra hasta el borde de pantalla y deja un padding que evita recortar
+       el contorno de foco; el degradado a la derecha avisa de que hay más. */
+    margin-inline: -16px;
+    padding: 4px 16px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  nav.fchips::-webkit-scrollbar { display: none; }
+  nav.fchips .fchip { flex: none; }
+}
 .fchip {
   display: inline-flex;
   align-items: center;
@@ -427,6 +448,31 @@ body.admin {
 .fchip--peligro { border-color: var(--bad-200); color: var(--bad-700); background: var(--bad-50); }
 .fchip--peligro[aria-current='true'] { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
 .fchip--peligro[aria-current='true'] .fchip__n { color: #fff; }
+
+/* ---------- Campos: base ---------- */
+/* Al separar la landing (`.landing .field`, landing.css) global.css dejó de
+   traer el `.field` base y los formularios del panel perdieron etiqueta en
+   bloque, ancho completo y espaciado. Se restaura aquí, solo para `.admin`.
+   `:where()` mantiene la especificidad original (0,1,1) para que los
+   ajustes de más abajo —tarjetas, importes, selectores— sigan ganando. */
+:where(.admin) .field { margin-bottom: 18px; }
+:where(.admin) .field label { display: block; font-size: var(--text-md); font-weight: 600; margin-bottom: 7px; }
+:where(.admin) .field input,
+:where(.admin) .field select,
+:where(.admin) .field textarea {
+  width: 100%;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--ink);
+  padding: 13px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--dur-base) var(--ease-in-out),
+              box-shadow var(--dur-base) var(--ease-in-out);
+}
+:where(.admin) .field input::placeholder,
+:where(.admin) .field textarea::placeholder { color: var(--ink-mute); opacity: 1; }
+:where(.admin) .field textarea { resize: vertical; min-height: 92px; }
 
 /* ---------- Campos ---------- */
 /* El borde de campo del sitio (`--line`) no llega al 3:1 que exige WCAG para
@@ -1012,6 +1058,7 @@ body.admin {
 .bloque--corto .bloque__n { min-width: 0; }
 .bloque--valoracion { background: var(--clay-50); border-color: var(--clay-200); color: var(--clay-700); }
 .bloque--control { background: var(--teal-50); border-color: var(--teal-200); color: var(--teal-800); }
+.bloque--extraoficial { background: var(--neutral-50); border-color: var(--ink-soft); border-style: dashed; color: var(--ink); }
 .bloque--no_asistio { background: var(--bad-50); border-color: var(--bad-200); color: var(--bad-700); }
 .bloque--cancelada {
   background: repeating-linear-gradient(135deg, var(--neutral-50) 0 6px, var(--surface) 6px 12px);
@@ -1062,7 +1109,7 @@ body.admin {
 .ocupacion__ocupado { background: var(--line-strong); opacity: .35; }
 .ocupacion__nueva { top: 5px; bottom: 5px; background: var(--clay-500); border-radius: 6px; }
 .ocupacion__nueva--choca { background: var(--bad-700); }
-.ocupacion__marca { position: absolute; bottom: 2px; font-size: 10.5px; color: var(--ink-soft); }
+.ocupacion__marca { position: absolute; bottom: 2px; font-size: var(--text-2xs); color: var(--ink-soft); }
 .duraciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* ============================================================
@@ -1333,3 +1380,101 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
 @media (max-width: 719px) {
   .bloque:not(.bloque--corto) .bloque__s { display: none; }
 }
+
+/* ---------- Confirmación de cobro ---------- */
+.confirmar {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+.confirmar::backdrop { background: rgb(30 26 20 / 0.5); }
+.confirmar h2 { margin: 0 0 6px; font-size: 22px; }
+.confirmar__intro { margin: 0 0 20px; color: var(--ink-soft); font-size: 15px; }
+.confirmar__datos { margin: 0; display: flex; flex-direction: column; }
+.confirmar__datos div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.confirmar__datos dt { color: var(--ink-soft); flex: none; }
+.confirmar__datos dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.confirmar__total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 4px; padding: 16px 0; border-top: 2px solid var(--ink); }
+.confirmar__total b { font-size: 28px; }
+.confirmar__acciones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 480px) { .confirmar__acciones .btn { flex: 1; } }
+
+/* ---------- Diálogo de confirmación simple ---------- */
+/* Para acciones destructivas (`data-confirmar` en un formulario). Se llama
+   distinto de `.confirmar`, que es el resumen de cobro de /admin/pagos/nuevo. */
+.dialogo-confirmar {
+  width: min(92vw, 400px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  overscroll-behavior: contain;
+}
+.dialogo-confirmar::backdrop { background: rgb(38 34 29 / 0.45); }
+.dialogo-confirmar__caja { padding: var(--space-6); display: grid; gap: var(--space-5); }
+.dialogo-confirmar__texto {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  text-wrap: balance;
+}
+.dialogo-confirmar__acciones { display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
+.dialogo-confirmar__acciones .btn { min-height: var(--control); }
+.dialogo-confirmar .btn--peligro { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
+.dialogo-confirmar .btn--peligro:hover { background: #9a3a26; border-color: #9a3a26; }
+@media (prefers-reduced-motion: no-preference) {
+  .dialogo-confirmar[open] { animation: dialogo-confirmar-in var(--dur-base) var(--ease-out); }
+  @keyframes dialogo-confirmar-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+}
+/* ---------- Filas deslizables ----------
+   El botón Eliminar vive detrás de la fila y solo se descubre deslizándola de
+   derecha a izquierda. `touch-action: pan-y` deja pasar el scroll vertical. */
+.deslizables { list-style: none; margin: 0; padding: 0; }
+.deslizable { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.deslizable:last-child { border-bottom: 0; }
+.deslizable__accion { position: absolute; inset: 0 0 0 auto; width: 96px; margin: 0; }
+.deslizable__eliminar {
+  width: 100%; height: 100%;
+  border: 0; border-radius: 0;
+  background: var(--bad-700); color: #fff;
+  font: inherit; font-size: var(--text-md); font-weight: 600;
+  cursor: pointer;
+}
+.deslizable__eliminar:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+/* Cerrada, ni se ve ni se alcanza con Tab. */
+.deslizable:not(.is-abierta):not(.is-arrastrando) .deslizable__accion { visibility: hidden; }
+.deslizable__fila {
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px clamp(18px, 2.4vw, 26px);
+  background: var(--surface);
+  touch-action: pan-y;
+  user-select: none; -webkit-user-select: none;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.deslizable__fila:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.deslizable__texto { flex: 1; min-width: 0; }
+.deslizable__titulo { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.deslizable__monto { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .deslizable__fila { transition: none !important; } }
+
+/* ---------- Modal de confirmación ---------- */
+.modal {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 0; max-width: min(420px, calc(100vw - 32px));
+  background: var(--surface); color: var(--ink);
+  box-shadow: 0 24px 60px rgba(38, 34, 29, .28);
+  z-index: var(--z-modal);
+}
+.modal::backdrop { background: rgba(38, 34, 29, .5); }
+.modal__caja { padding: 24px; display: grid; gap: 12px; }
+.modal__titulo { font-family: var(--font-display); font-size: 22px; font-weight: 500; margin: 0; }
+.modal__texto { margin: 0 0 6px; color: var(--ink-soft); }
+.modal .btn--eliminar { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
+.modal .btn--eliminar:hover { background: #983a26; }

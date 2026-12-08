@@ -45,6 +45,8 @@ export const SOLO_DOCTORA = [
   '/admin/pacientes',
   '/admin/pagos',
   '/admin/integracion',
+  // Administra los consultorios y a quién se asignan.
+  '/admin/consultorios',
   // La conversión crea una ficha de paciente: es el mismo dato con otra puerta.
   '/admin/prospectos/convertir',
 ] as const;

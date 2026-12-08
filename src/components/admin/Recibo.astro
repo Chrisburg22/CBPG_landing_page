@@ -46,6 +46,14 @@ const paciente = pago.pacientes?.nombre ?? 'Paciente';
       <p class="recibo-dato">{paciente}</p>
     </div>
     {
+      pago.consultorios?.nombre && (
+        <div>
+          <span class="recibo-etiqueta">Consultorio</span>
+          <p class="recibo-dato">{pago.consultorios.nombre}</p>
+        </div>
+      )
+    }
+    {
       pago.pacientes?.tratamiento && (
         <div>
           <span class="recibo-etiqueta">Tratamiento</span>

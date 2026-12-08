@@ -2,6 +2,9 @@
 import ReciboLayout from '@/layouts/ReciboLayout.astro';
 import Recibo from '@/components/admin/Recibo.astro';
 import { folioDePago, obtenerPago } from '@/lib/pagos';
+import { aWhatsappRecibo } from '@/lib/contacto-directo';
+import { dinero, fechaLarga } from '@/lib/formato';
+import { ETIQUETA_TIPO_PAGO } from '@/lib/supabase/tipos';
 
 export const prerender = false;
 
@@ -28,6 +31,15 @@ if (!pago && !fallo) Astro.response.status = 404;
 const folio = pago ? folioDePago(pago) : '';
 const paciente = pago?.pacientes?.nombre ?? 'Paciente';
 const pdfUrl = pago ? `/admin/pagos/recibo/${pago.id}/pdf` : '';
+const enlaceWhatsapp = pago
+  ? aWhatsappRecibo(pago.pacientes?.telefono ?? '', {
+      nombre: paciente,
+      folio,
+      monto: dinero(pago.monto),
+      concepto: pago.concepto || ETIQUETA_TIPO_PAGO[pago.tipo],
+      fecha: fechaLarga(pago.pagado_el),
+    })
+  : '';
 ---
 
 <ReciboLayout title={pago ? `Recibo ${folio} · ${paciente}` : 'Recibo'}>
@@ -60,6 +72,14 @@ const pdfUrl = pago ? `/admin/pagos/recibo/${pago.id}/pdf` : '';
             data-archivo={`Recibo-${folio}.pdf`}
           >
             Descargar o imprimir PDF
+          </a>
+          <a
+            class="btn btn--ghost"
+            href={enlaceWhatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Enviar por WhatsApp
           </a>
         </div>
       )

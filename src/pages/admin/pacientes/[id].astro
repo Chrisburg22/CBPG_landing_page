@@ -5,8 +5,10 @@ import { aTelefono, aWhatsapp } from '@/lib/contacto-directo';
 import { aWhatsappCobro, registrarRecordatorio, ultimoPorCuota } from '@/lib/cobranza';
 import { porPaciente as citasDelPaciente } from '@/lib/citas';
 import { actualizar, esEstadoPaciente, guardarNotas, obtener } from '@/lib/pacientes';
-import { cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
-import { dinero, fechaCorta, haceCuanto, iniciales } from '@/lib/formato';
+import { borrar as borrarPago, cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
+import { asignar, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
+import SelectorConsultorios from '@/components/admin/SelectorConsultorios.astro';
+import { dinero, fechaCorta, haceCuanto, iniciales, saldoLegible } from '@/lib/formato';
 import { diaEnMexico, fechaHora } from '@/lib/tiempo';
 import {
   ESTADOS_PACIENTE,
@@ -16,6 +18,7 @@ import {
   ETIQUETA_METODO_PAGO,
   ETIQUETA_TIPO_CITA,
   type Cita,
+  type Consultorio,
   type CuotaConEstado,
   type Paciente,
   type Pago,
@@ -50,8 +53,15 @@ if (Astro.request.method === 'POST') {
         estado,
         inicio: String(datos.get('inicio') ?? ''),
       });
+      await asignar(supabase, id, datos.getAll('consultorio').map(String));
     } else if (accion === 'notas') {
       await guardarNotas(supabase, id, String(datos.get('notas') ?? ''));
+    } else if (accion === 'borrar_pago') {
+      // Un pago mal tecleado hay que poder quitarlo. RLS solo deja borrar a la
+      // doctora; la cuota que cubría vuelve a quedar pendiente.
+      const pagoId = String(datos.get('pago') ?? '');
+      if (pagoId) await borrarPago(supabase, pagoId);
+      return Astro.redirect(`${Astro.url.pathname}?guardado=1#pagos`, 303);
     } else if (accion === 'recordatorio') {
       // La aplicación no manda el mensaje: lo manda la doctora desde su
       // teléfono. Lo único que se registra es que lo dio por enviado.
@@ -72,6 +82,8 @@ let cuotas: CuotaConEstado[] = [];
 let pagos: Pago[] = [];
 let citas: Cita[] = [];
 let recordatorios = new Map<string, RecordatorioCobro>();
+let consultorios: Consultorio[] = [];
+let consultoriosDelPaciente: string[] = [];
 let fallo: string | null = null;
 
 try {
@@ -81,6 +93,10 @@ try {
     cuotasDe(supabase, id),
     historialDe(supabase, id),
     citasDelPaciente(supabase, id),
+  ]);
+  [consultorios, consultoriosDelPaciente] = await Promise.all([
+    listarConsultorios(supabase),
+    deUnPaciente(supabase, id),
   ]);
   recordatorios = await ultimoPorCuota(
     supabase,
@@ -100,6 +116,9 @@ const planGuardado = params.get('plan') === '1';
 const pagoGuardado = params.get('pago') === '1';
 const recordatorioGuardado = params.get('recordatorio') === '1';
 const error = params.get('error');
+
+/** Los consultorios del paciente, con nombre, para las etiquetas de la cabecera. */
+const consultoriosAsignados = consultorios.filter((c) => consultoriosDelPaciente.includes(c.id));
 
 const hoy = diaEnMexico(new Date());
 const ahora = Date.now();
@@ -199,6 +218,16 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
     )
   }
   {
+    error === 'consultorios' && (
+      <p class="aviso aviso--error" role="alert">
+        <Icono nombre="alerta" />
+        <span class="aviso__texto">
+          La ficha se guardó, pero no se pudieron asignar los consultorios. Márcalos en «Editar datos».
+        </span>
+      </p>
+    )
+  }
+  {
     error === 'nombre' && (
       <p class="aviso aviso--error" role="alert">
         <Icono nombre="alerta" />
@@ -234,6 +263,13 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                       'Alta directa'
                     )}
                   </span>
+                </div>
+                <div class="ficha-cabecera__meta">
+                  {consultoriosAsignados.length > 0 ? (
+                    consultoriosAsignados.map((c) => <span class="chip">{c.nombre}</span>)
+                  ) : (
+                    <span class="tabla__sec">Sin consultorio asignado</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -271,7 +307,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
               </div>
               <div class="kpi">
                 <span class="eyebrow-panel">Saldo</span>
-                <span class="kpi__v">{dinero(saldo.saldo)}</span>
+                <span class="kpi__v">{saldoLegible(saldo.saldo)}</span>
                 {saldo.cuotas_vencidas > 0 ? (
                   <span class="kpi__d kpi__d--peligro">
                     {saldo.cuotas_vencidas} {saldo.cuotas_vencidas === 1 ? 'cuota vencida' : 'cuotas vencidas'} ·{' '}
@@ -447,7 +483,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
               </section>
             )}
 
-            <section class="panel panel--lista panel--tarjetas" id="pagos" aria-labelledby="titulo-pagos">
+            <section class="panel panel--lista" id="pagos" aria-labelledby="titulo-pagos">
               <div class="panel__cabecera">
                 <h2 class="panel__titulo" id="titulo-pagos">Historial de pagos</h2>
                 <a href={`/admin/pagos/nuevo?paciente=${id}`}>Registrar</a>
@@ -458,35 +494,44 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                   <p>Lo que vaya cobrando aparecerá aquí, de lo más reciente a lo más antiguo.</p>
                 </div>
               ) : (
-                <div class="tabla-scroll">
-                  <table class="tabla">
-                    <thead>
-                      <tr>
-                        <th>Concepto</th>
-                        <th>Fecha</th>
-                        <th class="tabla__num">Monto</th>
-                        <th><span class="visualmente-oculto">Recibo</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pagos.map((g) => (
-                        <tr>
-                          <td>
-                            <span style="font-weight: 600">{g.concepto || '—'}</span>
-                            <span class="tabla__sec">{ETIQUETA_METODO_PAGO[g.metodo]}</span>
-                          </td>
-                          <td class="tabla__fecha tabla__meta">{fechaCorta(g.pagado_el)}</td>
-                          <td class="tabla__num">{dinero(g.monto)}</td>
-                          <td class="tabla__accion">
-                            <a class="btn--enlace" href={`/admin/pagos/recibo/${g.id}`}>
-                              Recibo
-                            </a>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ul class="deslizables" data-deslizables>
+                  {pagos.map((g) => (
+                    <li class="deslizable">
+                      {/* Escondido detrás de la fila. Solo se alcanza deslizando la
+                          fila de derecha a izquierda; borrar pide confirmación en
+                          un modal, así que un roce no quita nada. */}
+                      <form method="post" class="deslizable__accion">
+                        <input type="hidden" name="accion" value="borrar_pago" />
+                        <input type="hidden" name="pago" value={g.id} />
+                        <button
+                          class="deslizable__eliminar"
+                          type="button"
+                          data-eliminar
+                          data-monto={dinero(g.monto)}
+                          data-fecha={fechaCorta(g.pagado_el)}
+                          tabindex="-1"
+                        >
+                          Eliminar
+                        </button>
+                      </form>
+                      <div class="deslizable__fila" data-fila tabindex="0" aria-describedby="ayuda-deslizar">
+                        <div class="deslizable__texto">
+                          <span class="deslizable__titulo">{g.concepto || '—'}</span>
+                          <span class="tabla__sec">
+                            {ETIQUETA_METODO_PAGO[g.metodo]} · {fechaCorta(g.pagado_el)}
+                          </span>
+                        </div>
+                        <span class="deslizable__monto">{dinero(g.monto)}</span>
+                        <a class="btn--enlace" href={`/admin/pagos/recibo/${g.id}`}>
+                          Recibo
+                        </a>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <p class="visualmente-oculto" id="ayuda-deslizar">
+                  Desliza la fila hacia la izquierda, o pulsa la flecha izquierda, para mostrar Eliminar.
+                </p>
               )}
             </section>
           </div>
@@ -580,6 +625,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                       </select>
                     </div>
                   </div>
+                  <SelectorConsultorios consultorios={consultorios} seleccionados={consultoriosDelPaciente} />
                   <button class="btn btn--primary btn--block btn--chico" type="submit">Guardar cambios</button>
                 </form>
               </details>
@@ -604,4 +650,113 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
       </>
     )
   }
+
+  <dialog class="modal" id="modal-eliminar" aria-labelledby="modal-eliminar-titulo">
+    <form method="dialog" class="modal__caja">
+      <h2 class="modal__titulo" id="modal-eliminar-titulo">¿Eliminar este pago?</h2>
+      <p class="modal__texto" id="modal-eliminar-texto"></p>
+      <div class="acciones acciones--fin">
+        <button class="btn btn--ghost btn--chico" value="cancelar" autofocus>Cancelar</button>
+        <button class="btn btn--chico btn--eliminar" value="confirmar">Sí, eliminar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script is:inline>
+    (() => {
+      const ANCHO = 96; // px que ocupa el botón Eliminar al descubrirse
+      const modal = document.getElementById('modal-eliminar');
+      const texto = document.getElementById('modal-eliminar-texto');
+      let abierta = null;
+      let formPendiente = null;
+
+      const mover = (fila, x, animar) => {
+        fila.style.transition = animar ? '' : 'none';
+        fila.style.transform = x ? `translateX(${x}px)` : '';
+      };
+      const poner = (fila, visible) => {
+        const li = fila.closest('.deslizable');
+        const boton = li.querySelector('[data-eliminar]');
+        li.classList.toggle('is-abierta', visible);
+        boton.tabIndex = visible ? 0 : -1;
+        mover(fila, visible ? -ANCHO : 0, true);
+        if (visible) abierta = fila;
+        else if (abierta === fila) abierta = null;
+      };
+      const cerrar = () => abierta && poner(abierta, false);
+
+      for (const fila of document.querySelectorAll('[data-fila]')) {
+        let x0 = 0, y0 = 0, base = 0, arrastrando = false, decidido = false, id = null;
+
+        fila.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          if (abierta && abierta !== fila) cerrar();
+          x0 = e.clientX; y0 = e.clientY;
+          base = fila.closest('.deslizable').classList.contains('is-abierta') ? -ANCHO : 0;
+          arrastrando = true; decidido = false; id = e.pointerId;
+        });
+
+        fila.addEventListener('pointermove', (e) => {
+          if (!arrastrando || e.pointerId !== id) return;
+          const dx = e.clientX - x0, dy = e.clientY - y0;
+          if (!decidido) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            // Un gesto más vertical que horizontal es scroll: se deja pasar.
+            if (Math.abs(dy) > Math.abs(dx)) { arrastrando = false; return; }
+            decidido = true;
+            fila.setPointerCapture(id);
+            fila.closest('.deslizable').classList.add('is-arrastrando');
+          }
+          mover(fila, Math.min(0, Math.max(-ANCHO, base + dx)), false);
+        });
+
+        const soltar = (e) => {
+          if (!arrastrando || e.pointerId !== id) return;
+          arrastrando = false;
+          fila.closest('.deslizable').classList.remove('is-arrastrando');
+          if (!decidido) return;
+          const dx = e.clientX - x0;
+          poner(fila, base + dx < -ANCHO / 2);
+          // El dedo que suelta no debe contar como clic en «Recibo»; el bloqueo
+          // caduca enseguida para no tragarse el siguiente toque.
+          const bloquear = (c) => { c.preventDefault(); c.stopPropagation(); };
+          fila.addEventListener('click', bloquear, { capture: true });
+          setTimeout(() => fila.removeEventListener('click', bloquear, { capture: true }), 80);
+        };
+        fila.addEventListener('pointerup', soltar);
+        fila.addEventListener('pointercancel', soltar);
+
+        // Teclado: ← descubre Eliminar, → o Esc lo esconde.
+        fila.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); poner(fila, true); fila.closest('.deslizable').querySelector('[data-eliminar]').focus(); }
+          else if (e.key === 'ArrowRight' || e.key === 'Escape') { poner(fila, false); }
+        });
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        if (abierta && !e.target.closest('.deslizable')) cerrar();
+      });
+
+      for (const boton of document.querySelectorAll('[data-eliminar]')) {
+        boton.addEventListener('click', () => {
+          formPendiente = boton.form;
+          texto.textContent = `Se quitará el pago de ${boton.dataset.monto} del ${boton.dataset.fecha}. Esta acción no se puede deshacer.`;
+          modal.showModal();
+        });
+        boton.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' || e.key === 'ArrowRight') {
+            const fila = boton.closest('.deslizable').querySelector('[data-fila]');
+            poner(fila, false); fila.focus();
+          }
+        });
+      }
+
+      modal.addEventListener('close', () => {
+        if (modal.returnValue === 'confirmar' && formPendiente) formPendiente.submit();
+        else cerrar();
+        formPendiente = null;
+        modal.returnValue = '';
+      });
+    })();
+  </script>
 </AdminLayout>
