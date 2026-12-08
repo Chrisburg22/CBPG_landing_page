@@ -1,0 +1,135 @@
+---
+/**
+ * Un campo de la historia clínica, dibujado según su tipo en el esquema.
+ * La lógica de mostrar u ocultar «Otro», calcular la edad y la sugerencia de
+ * clase esquelética vive en el script de `historia.astro`, que se engancha a los
+ * atributos `data-*` de aquí.
+ */
+import {
+  MAX_AREA,
+  MAX_TEXTO,
+  calcularEdad,
+  nombreDeCampo,
+  nombreDeOtro,
+  separarMulti,
+  separarOpcion,
+  type Campo,
+  type ClaveSugerencia,
+} from '@/lib/historia-clinica';
+import { hoyEnMexico } from '@/lib/formato';
+import type { DatosHistoria } from '@/lib/supabase/tipos';
+
+interface Props {
+  campo: Campo;
+  datos: DatosHistoria;
+  sugerencias: Record<ClaveSugerencia, string[]>;
+}
+
+const { campo, datos, sugerencias } = Astro.props;
+const nombre = nombreDeCampo(campo.id);
+const bruto = datos[campo.id];
+const actual = typeof bruto === 'string' ? bruto : '';
+const clase = campo.ancho || campo.tipo === 'area' || campo.tipo === 'multi' ? 'field field--ancho' : 'field';
+
+const opcion = campo.tipo === 'opciones' ? separarOpcion(actual) : { seleccion: '', otro: '' };
+const varias = campo.tipo === 'multi' ? separarMulti(actual) : { marcadas: [] as string[], otro: '' };
+const nacimiento = campo.tipo === 'edad' ? datos[campo.desde] : undefined;
+const edad = typeof nacimiento === 'string' ? calcularEdad(nacimiento, hoyEnMexico()) : '';
+const sugeridas = campo.tipo === 'texto' && campo.sugerir ? (sugerencias[campo.sugerir] ?? []) : [];
+---
+
+<div class={clase}>
+  {
+    campo.tipo === 'multi' ? (
+      <fieldset class="casillas">
+        <legend>{campo.etiqueta}</legend>
+        <div class="casillas__lista">
+          {campo.opciones.map((op) => (
+            <label class="casilla">
+              <input type="checkbox" name={nombre} value={op} checked={varias.marcadas.includes(op)} />
+              <span>{op}</span>
+            </label>
+          ))}
+        </div>
+        {campo.otro && (
+          <input
+            type="text"
+            name={nombreDeOtro(campo.id)}
+            maxlength="100"
+            placeholder="Otro (escríbelo)"
+            aria-label={`${campo.etiqueta}: otro`}
+            value={varias.otro}
+          />
+        )}
+        {campo.ayuda && <span class="field__ayuda">{campo.ayuda}</span>}
+      </fieldset>
+    ) : (
+      <>
+        <label for={nombre}>{campo.etiqueta}</label>
+        {campo.tipo === 'area' ? (
+          <textarea id={nombre} name={nombre} rows="4" maxlength={MAX_AREA}>{actual}</textarea>
+        ) : campo.tipo === 'opciones' ? (
+          <>
+            <select id={nombre} name={nombre} data-con-otro={campo.otro ? campo.id : undefined}>
+              <option value="">—</option>
+              {campo.opciones.map((op) => (
+                <option value={op} selected={op === opcion.seleccion}>{op}</option>
+              ))}
+              {campo.otro && <option value="Otro" selected={opcion.seleccion === 'Otro'}>Otro…</option>}
+            </select>
+            {campo.otro && (
+              <input
+                type="text"
+                name={nombreDeOtro(campo.id)}
+                maxlength="100"
+                placeholder="Escríbelo"
+                aria-label={`${campo.etiqueta}: otro`}
+                data-otro-de={campo.id}
+                value={opcion.otro}
+                hidden={opcion.seleccion !== 'Otro'}
+              />
+            )}
+          </>
+        ) : campo.tipo === 'fecha' ? (
+          <input id={nombre} name={nombre} type="date" value={actual} />
+        ) : campo.tipo === 'numero' ? (
+          <div class="campo-medida">
+            <input
+              id={nombre}
+              name={nombre}
+              type="number"
+              inputmode="decimal"
+              min={campo.min}
+              max={campo.max}
+              step={campo.paso}
+              value={actual}
+            />
+            <span class="campo-medida__unidad" aria-hidden="true">{campo.unidad}</span>
+          </div>
+        ) : campo.tipo === 'edad' ? (
+          <output id={nombre} class="campo-derivado" data-edad-de={campo.desde}>{edad || '—'}</output>
+        ) : (
+          <>
+            <input
+              id={nombre}
+              name={nombre}
+              type="text"
+              maxlength={campo.max ?? MAX_TEXTO}
+              value={actual}
+              list={sugeridas.length > 0 ? `lista-${campo.id}` : undefined}
+              autocomplete={sugeridas.length > 0 ? 'off' : undefined}
+            />
+            {sugeridas.length > 0 && (
+              <datalist id={`lista-${campo.id}`}>
+                {sugeridas.map((s) => <option value={s} />)}
+              </datalist>
+            )}
+          </>
+        )}
+        {campo.ayuda && (
+          <span class="field__ayuda" id={`ayuda-${campo.id}`}>{campo.ayuda}</span>
+        )}
+      </>
+    )
+  }
+</div>

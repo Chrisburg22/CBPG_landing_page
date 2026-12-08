@@ -8,11 +8,11 @@
 import ReciboLayout from '@/layouts/ReciboLayout.astro';
 import { obtener } from '@/lib/pacientes';
 import { listarConsentimientos, listarNotas, obtenerHistoria } from '@/lib/expediente';
-import { SECCIONES_HISTORIA } from '@/lib/historia-clinica';
+import { SECCIONES_HISTORIA, textoDeCampo, type Campo } from '@/lib/historia-clinica';
 import { CONSENTIMIENTO } from '@/config/consentimiento';
 import { INDICACIONES } from '@/config/indicaciones';
 import { doctor } from '@/config/site';
-import { fechaLarga } from '@/lib/formato';
+import { fechaLarga, hoyEnMexico } from '@/lib/formato';
 import { diaEnMexico } from '@/lib/tiempo';
 import {
   ETIQUETA_PARENTESCO,
@@ -67,10 +67,7 @@ const TITULOS: Record<Doc, string> = {
   evolucion: 'Notas de evolución',
 };
 const titulo = valido ? TITULOS[doc as Doc] : 'Documento';
-const dato = (campo: string): string => {
-  const v = historia?.datos[campo];
-  return typeof v === 'string' && v ? v : '';
-};
+const dato = (campo: Campo): string => (historia ? textoDeCampo(campo, historia.datos, hoyEnMexico()) : '');
 const c = CONSENTIMIENTO;
 ---
 
@@ -129,7 +126,7 @@ const c = CONSENTIMIENTO;
                   {s.campos.map((campo) => (
                     <div class={campo.tipo === 'area' || campo.ancho ? 'doc-campo doc-campo--ancho' : 'doc-campo'}>
                       <dt>{campo.etiqueta}</dt>
-                      <dd>{dato(campo.id) || '—'}</dd>
+                      <dd>{dato(campo) || '—'}</dd>
                     </div>
                   ))}
                 </dl>

@@ -1520,3 +1520,27 @@ a.paginacion__enlace:hover { border-color: var(--ink); }
 /* ---------- Cobro rápido: método de pago en el modal ---------- */
 .modal__metodos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 @media (max-width: 420px) { .modal__metodos { grid-template-columns: 1fr; } }
+
+/* Catálogos de la historia clínica */
+.casillas { border: 0; padding: 0; margin: 0; min-width: 0; }
+.casillas legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; padding: 0; }
+.casillas__lista { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 10px; }
+.casilla {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; min-height: 40px;
+  border: 1px solid var(--line); border-radius: 100px;
+  font-size: 14px; cursor: pointer; background: #fff;
+}
+.casilla:has(input:checked) { background: var(--teal-100); border-color: var(--teal-200); }
+.casilla input { accent-color: var(--teal-600, #0f766e); }
+.campo-medida { display: flex; align-items: center; gap: 8px; }
+.campo-medida input { flex: 1; min-width: 0; }
+.campo-medida__unidad { color: var(--ink-soft); font-size: 14px; min-width: 1.5ch; }
+.campo-derivado { display: block; padding: 10px 0; font-weight: 600; }
+.field [hidden] { display: none; }
+.chips-rapidos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.chip-rapido {
+  border: 1px solid var(--line); background: #fff; border-radius: 100px;
+  padding: 5px 11px; min-height: 32px; font-size: 13px; cursor: pointer;
+}
+.chip-rapido:hover { border-color: var(--teal-200); background: var(--teal-100); }

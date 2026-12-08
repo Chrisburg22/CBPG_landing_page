@@ -36,6 +36,14 @@ historial completo.
 - **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. No se corrieron E2E ni se probó en navegador con sesión.
 - **Pendiente**: 30 de 34 pagos y 6 de 7 pacientes siguen sin consultorio; asignarlos a mano. Probar con la doctora y con recepción.
 
+## 2026-12-08 — Catálogos en la historia clínica
+
+- **Objetivo**: cambiar los campos de texto libre de la historia clínica por catálogos, selección múltiple, números con unidad y sugerencias.
+- **Cambios**: `src/lib/historia-clinica.ts` (tipos de campo `multi`, `numero` con rango, `edad` derivada y «Otro» en las listas; `armarSugerencias`), componente `CampoHistoria.astro`, `sugerenciasHistoria` en `expediente.ts`, `src/config/evolucion.ts` (frases rápidas de las notas de evolución), hoja impresa con `textoDeCampo`, estilos en `admin.css`, y `e2e/expediente.spec.ts` ampliada.
+- **Decisión**: todo se guarda como texto legible (`Otro: …`, opciones separadas por `; `), no como códigos: si un catálogo cambia, lo capturado sigue diciendo lo mismo. La edad no se guarda, se calcula. Overjet, overbite, apiñamiento, curva de Spee y línea media pasan a catálogo + medida; las claves viejas `linea_media_desviada`, `apinamiento`, `overjet`, `overbite` y `curva_spee` ya no existen (no había historias reales). Convexidad, profundidad facial, profundidad maxilar e IS ENP-ENA siguen en texto porque la doctora no ha confirmado su unidad.
+- **Verificación**: `pnpm check`, `pnpm build`, `pnpm verify:build` y `e2e/expediente.spec.ts` (4 pruebas) pasan. Los `<select>` y fechas los reemplaza `src/scripts/ui/*`: en pruebas hay que apuntarlos por `id`, `getByLabel` coincide con dos elementos.
+- **Pendiente**: la doctora debe validar los catálogos y los valores de referencia de las cefalometrías (Steiner/Downs, orientativos). No se revisó la pantalla a mano.
+
 ## 2026-12-07 — Expediente clínico del paciente
 
 - **Objetivo**: capturar por paciente la historia clínica, el consentimiento informado (con firma en pantalla), las indicaciones y las notas de evolución que la doctora llevaba en Word.
