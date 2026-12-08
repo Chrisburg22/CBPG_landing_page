@@ -1,0 +1,62 @@
+---
+/**
+ * Selector. Se escribe como un `<select>` normal (así viaja en el formulario,
+ * se valida y se etiqueta) y `src/scripts/ui` lo sustituye a la vista por la
+ * lista de la app. Con más de 8 opciones suma un buscador.
+ *
+ *  - `opciones`: { valor, texto, grupo? }. Los grupos se agrupan por nombre.
+ *  - `vacio`: texto de la opción sin valor («Elige…»). Con `requerido`, obliga
+ *    a elegir otra.
+ *  - `nativo`: deja el selector del navegador (solo para controles en línea
+ *    que no caben como botón, y siempre justificado).
+ */
+interface Opcion { valor: string; texto: string; grupo?: string; deshabilitada?: boolean }
+interface Props {
+  id: string;
+  name?: string;
+  opciones: Opcion[];
+  value?: string;
+  vacio?: string;
+  requerido?: boolean;
+  disabled?: boolean;
+  invalido?: boolean;
+  buscador?: boolean;
+  nativo?: boolean;
+  class?: string;
+  [atributo: string]: unknown;
+}
+const {
+  id, name = id, opciones, value = '', vacio, requerido = false, disabled = false,
+  invalido = false, buscador = false, nativo = false, class: extra, ...resto
+} = Astro.props;
+
+const grupos = new Map<string, Opcion[]>();
+for (const o of opciones) {
+  const g = o.grupo ?? '';
+  grupos.set(g, [...(grupos.get(g) ?? []), o]);
+}
+---
+
+<select
+  id={id}
+  name={name}
+  required={requerido}
+  disabled={disabled}
+  aria-invalid={invalido ? 'true' : undefined}
+  aria-describedby={`${id}-ayuda ${id}-error`}
+  data-buscar={buscador ? '' : undefined}
+  data-ui={nativo ? 'nativo' : undefined}
+  class={extra}
+  {...resto}
+>
+  {vacio !== undefined && <option value="">{vacio}</option>}
+  {[...grupos].map(([grupo, lista]) =>
+    grupo ? (
+      <optgroup label={grupo}>
+        {lista.map((o) => <option value={o.valor} selected={o.valor === value} disabled={o.deshabilitada}>{o.texto}</option>)}
+      </optgroup>
+    ) : (
+      lista.map((o) => <option value={o.valor} selected={o.valor === value} disabled={o.deshabilitada}>{o.texto}</option>)
+    ),
+  )}
+</select>

@@ -288,6 +288,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
                             class={`estado-rapido__select chip chip--${s.estado}`}
                             id={`estado-${s.id}`}
                             name="estado"
+                            data-ui-chip
                           >
                             {ESTADOS_MANUALES.map((valor) => (
                               <option value={valor} selected={valor === s.estado}>

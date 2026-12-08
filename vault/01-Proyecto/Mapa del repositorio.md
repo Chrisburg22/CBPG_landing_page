@@ -1,7 +1,7 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 9f9f2ab7f679
+hash: 81bec4f07a53
 actualizado: 2026-12-07
 tags:
   - proyecto
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **228 archivos** en las carpetas del proyecto.
+- **240 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -28,7 +28,7 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `e2e/` | 23 |
 | `public/` | 11 |
 | `scripts/` | 8 |
-| `src/` | 100 |
+| `src/` | 112 |
 | `supabase/` | 10 |
 
 Archivos sueltos en la raíz:
@@ -40,13 +40,13 @@ Archivos sueltos en la raíz:
 | Carpeta | Archivos |
 | --- | --- |
 | `src/assets/` | 9 |
-| `src/components/` | 22 |
+| `src/components/` | 28 |
 | `src/config/` | 1 |
 | `src/layouts/` | 3 |
 | `src/lib/` | 26 |
-| `src/pages/` | 30 |
-| `src/scripts/` | 1 |
-| `src/styles/` | 5 |
+| `src/pages/` | 31 |
+| `src/scripts/` | 5 |
+| `src/styles/` | 6 |
 | `src/types/` | 1 |
 
 ## `src/lib/` — dominio
