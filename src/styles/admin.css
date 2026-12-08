@@ -1012,6 +1012,7 @@ body.admin {
 .bloque--corto .bloque__n { min-width: 0; }
 .bloque--valoracion { background: var(--clay-50); border-color: var(--clay-200); color: var(--clay-700); }
 .bloque--control { background: var(--teal-50); border-color: var(--teal-200); color: var(--teal-800); }
+.bloque--extraoficial { background: var(--neutral-50); border-color: var(--ink-soft); border-style: dashed; color: var(--ink); }
 .bloque--no_asistio { background: var(--bad-50); border-color: var(--bad-200); color: var(--bad-700); }
 .bloque--cancelada {
   background: repeating-linear-gradient(135deg, var(--neutral-50) 0 6px, var(--surface) 6px 12px);

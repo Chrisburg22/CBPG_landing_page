@@ -10,6 +10,8 @@ import {
 } from '@/lib/citas';
 import { registrar } from '@/lib/seguimiento';
 import { porSolicitud } from '@/lib/pacientes';
+import { aConsultorioOpcional, listar as listarConsultorios } from '@/lib/consultorios';
+import CampoConsultorio from '@/components/admin/CampoConsultorio.astro';
 import { sincronizacionActiva } from '@/lib/google/almacen';
 import { sincronizar } from '@/lib/google/sincronizar';
 import { aTelefono, aWhatsappCita } from '@/lib/contacto-directo';
@@ -20,6 +22,7 @@ import {
   ETIQUETA_TIPO_CITA,
   TIPOS_CITA,
   type Cita,
+  type Consultorio,
 } from '@/lib/supabase/tipos';
 
 export const prerender = false;
@@ -56,6 +59,7 @@ if (Astro.request.method === 'POST') {
           nombre_contacto: String(datos.get('nombre') ?? antes.nombre_contacto).slice(0, 120),
           telefono_contacto: String(datos.get('telefono') ?? '').slice(0, 30),
           nota: String(datos.get('nota') ?? '').slice(0, 1000),
+          consultorio_id: aConsultorioOpcional(datos.get('consultorio_id')),
         },
         activa
       );
@@ -86,12 +90,13 @@ if (Astro.request.method === 'POST') {
 }
 
 let cita: Cita | null = null;
+let consultorios: Consultorio[] = [];
 /** El paciente que salió del prospecto de esta cita, si ya se convirtió. */
 let yaPaciente: { id: string; nombre: string } | null = null;
 let fallo: string | null = null;
 
 try {
-  cita = await obtener(supabase, id);
+  [cita, consultorios] = await Promise.all([obtener(supabase, id), listarConsultorios(supabase)]);
   // Solo la doctora puede leer `pacientes`; para recepción esto no se pregunta.
   if (cita?.solicitud_id && esDoctora) {
     yaPaciente = await porSolicitud(supabase, cita.solicitud_id);
@@ -102,6 +107,8 @@ try {
 }
 
 if (!cita && !fallo) return new Response('No encontrada', { status: 404 });
+
+const nombreConsultorio = consultorios.find((c) => c.id === cita?.consultorio_id)?.nombre ?? null;
 
 const params = Astro.url.searchParams;
 const guardado = params.get('guardado') === '1';
@@ -120,7 +127,14 @@ const ofrecerConversion =
   <div class="admin-head">
     <div>
       <h1>{cita?.nombre_contacto ?? 'Cita'}</h1>
-      {cita && <p>{ETIQUETA_TIPO_CITA[cita.tipo]} · {fechaHora(cita.inicia_en)}</p>}
+      {
+        cita && (
+          <p>
+            {ETIQUETA_TIPO_CITA[cita.tipo]} · {fechaHora(cita.inicia_en)}
+            {nombreConsultorio && ` · ${nombreConsultorio}`}
+          </p>
+        )
+      }
     </div>
     <a class="btn btn--ghost btn--chico" href="/admin/agenda">← Agenda</a>
   </div>
@@ -190,6 +204,8 @@ const ofrecerConversion =
                 />
               </div>
             </div>
+
+            <CampoConsultorio consultorios={consultorios} seleccionado={cita?.consultorio_id ?? null} />
 
             <div class="field">
               <label for="tipo">Tipo</label>

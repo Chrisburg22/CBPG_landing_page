@@ -27,6 +27,20 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-07 — Consultorios por paciente, cita y pago
+
+- **Objetivo**: la doctora atiende en varios consultorios y un paciente puede ir a más de uno.
+- **Cambios**: migración `0009_consultorios.sql` (tablas `consultorios` y `paciente_consultorios`; `citas.consultorio_id` y `pagos.consultorio_id`); `src/lib/consultorios.ts`; pantalla `/admin/consultorios` (solo doctora); selector múltiple en alta, conversión y edición de paciente; selector único en cita y pago; filtros en agenda y pacientes; el recibo muestra el consultorio. Nuevo estilo `bloque--extraoficial` en la agenda.
+- **Decisión**: relación muchos a muchos paciente↔consultorio; cada cita y pago guardan UN consultorio. Los consultorios se desactivan, no se borran. `paciente_consultorios` solo la lee la doctora (como `pacientes`), así que recepción elige el consultorio a mano al agendar.
+- **Pendiente**: `0009` ya está aplicada en el remoto. El evento de Google Calendar no incluye el consultorio todavía.
+
+## 2026-12-07 — Ajustes pedidos por la doctora tras usar el panel
+
+- **Objetivo**: aplicar cinco correcciones de uso real en iPad.
+- **Cambios**: «Enganche» se muestra como «Adelanto» (solo etiqueta; el valor en BD sigue siendo `enganche`); el recibo ofrece «Enviar por WhatsApp» (`aWhatsappRecibo` en `contacto-directo.ts`) y deja «Imprimir» como secundario; nuevo tipo de cita `extraoficial` (migración `0008`); «Nombre de quien viene» pasa a «Nombre del paciente»; el sábado trabaja de 9 a 19 (`horario.ts`, `site.ts`).
+- **Decisión**: el horario público de la landing también cambió a «Lun a Sáb · 9:00 – 19:00» para no contradecir la agenda; confirmar con la doctora.
+- **Pendiente**: `0008_citas_tipo_extraoficial.sql` ya está aplicada en el remoto.
+
 ## 2026-12-07 — Modal de confirmación al registrar un pago
 
 - **Objetivo**: que la doctora confirme los datos del cobro antes de registrarlo.

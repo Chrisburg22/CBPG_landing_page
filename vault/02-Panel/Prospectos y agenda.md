@@ -54,7 +54,7 @@ Archivos: `src/lib/solicitudes.ts`, `src/lib/seguimiento.ts`,
 
 Citas de **valoración** (prospectos) y **control** (pacientes).
 
-- Rejilla de **9:00 a 19:00**, sábado **9:00 a 13:00**, domingo cerrado.
+- Rejilla de **9:00 a 19:00**, sábado igual (**9:00 a 19:00**), domingo cerrado.
 - Vistas día/semana; las citas de domingo o fuera de horario van a **Fuera de
   horario**, no se esconden ni se recortan.
 - Filtros por estado y «Solo las mías» (`responsable`).

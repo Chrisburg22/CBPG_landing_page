@@ -26,9 +26,9 @@ if (Astro.request.method === 'POST') {
   if (costoTotal === null) {
     error = 'El costo total tiene que ser un número mayor que cero.';
   } else if (!Number.isFinite(enganche) || enganche < 0) {
-    error = 'El enganche no puede ser negativo.';
+    error = 'El adelanto no puede ser negativo.';
   } else if (enganche > costoTotal) {
-    error = 'El enganche no puede ser mayor que el costo total.';
+    error = 'El adelanto no puede ser mayor que el costo total.';
   } else if (!Number.isInteger(numCuotas) || numCuotas < 0 || numCuotas > 120) {
     error = 'El número de mensualidades tiene que estar entre 0 y 120.';
   } else if (!Number.isInteger(diaCorte) || diaCorte < 1 || diaCorte > 28) {
@@ -119,11 +119,11 @@ if (!paciente && !fallo) return new Response('No encontrado', { status: 404 });
               value={plan ? Number(plan.costo_total).toFixed(2) : ''}
               placeholder="0.00"
             />
-            <span class="field__ayuda">El precio completo del tratamiento, antes del enganche.</span>
+            <span class="field__ayuda">El precio completo del tratamiento, antes del adelanto.</span>
           </div>
 
           <div class="field">
-            <label for="enganche">Enganche</label>
+            <label for="enganche">Adelanto</label>
             <input
               id="enganche"
               name="enganche"
