@@ -27,6 +27,13 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-07 — Biblioteca de componentes propia (botones, campos, selector, calendario)
+
+- **Objetivo**: que todos los botones, inputs, selects y fechas sean piezas propias de la app, con un catálogo tipo Storybook.
+- **Cambios**: `src/styles/ui.css` unifica botones y campos (se retiraron los duplicados de `global.css`, `admin.css` y `landing.css`); `src/components/ui/` (Button, Field, Input, Textarea, Select, DatePicker); `src/scripts/ui/` (selector y calendario propios sobre el control nativo); catálogo en `/admin/componentes`.
+- **Decisión**: el control nativo sigue en el formulario y solo se oculta, así el valor viaja igual. `data-ui="nativo"` es el opt-out. Variante «app» por defecto en el panel y «editorial» en la landing (`.landing` / `.ui-line`). Las islas de React se mejoran tras hidratar.
+- **Pendiente**: revisar en navegador pagos/nuevo, pacientes y el chip de prospectos con datos reales; migrar `.icbtn` y botones sueltos; si en dev aparece `_jsxDEV is not a function`, borrar `node_modules/.vite` y reiniciar.
+
 ## 2026-12-07 — Consultorios por paciente, cita y pago
 
 - **Objetivo**: la doctora atiende en varios consultorios y un paciente puede ir a más de uno.

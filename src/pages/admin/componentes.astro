@@ -1,0 +1,271 @@
+---
+/**
+ * Catálogo de componentes: el «Storybook» de la app.
+ *
+ * Cada componente se ve en todos sus estados con el código real que lo
+ * produce. Si algo se cambia en `src/styles/ui.css` o `src/components/ui/`,
+ * se revisa aquí primero. Los formularios son de muestra: no envían nada.
+ */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Icono from '@/components/admin/Icono.astro';
+import Button from '@/components/ui/Button.astro';
+import Field from '@/components/ui/Field.astro';
+import Input from '@/components/ui/Input.astro';
+import Textarea from '@/components/ui/Textarea.astro';
+import Select from '@/components/ui/Select.astro';
+import DatePicker from '@/components/ui/DatePicker.astro';
+import { diaEnMexico, sumarDias } from '@/lib/tiempo';
+
+export const prerender = false;
+
+const hoy = diaEnMexico(new Date());
+const dentroDeUnMes = sumarDias(hoy, 30);
+
+const tratamientos = [
+  { valor: 'ortodoncia', texto: 'Ortodoncia con brackets' },
+  { valor: 'invisalign', texto: 'Alineadores transparentes' },
+  { valor: 'retencion', texto: 'Retenedores' },
+  { valor: 'valoracion', texto: 'Primera valoración' },
+];
+const estados = [
+  { valor: 'activo', texto: 'En tratamiento', grupo: 'Vigentes' },
+  { valor: 'pausado', texto: 'En pausa', grupo: 'Vigentes' },
+  { valor: 'retencion', texto: 'En retención', grupo: 'Vigentes' },
+  { valor: 'terminado', texto: 'Terminado', grupo: 'Cerrados' },
+  { valor: 'baja', texto: 'Baja', grupo: 'Cerrados' },
+];
+const consultorios = Array.from({ length: 12 }, (_, i) => ({
+  valor: String(i + 1),
+  texto: `Consultorio ${['Centro', 'Polanco', 'Coyoacán', 'Satélite', 'Roma', 'Condesa', 'Del Valle', 'Narvarte', 'Lindavista', 'Mixcoac', 'Tlalpan', 'Santa Fe'][i]}`,
+}));
+---
+
+<AdminLayout title="Componentes">
+  <div class="admin-head">
+    <div>
+      <h1>Componentes</h1>
+      <p class="admin-head__sub">
+        Botones, campos, selector y calendario de la app, con todos sus estados. Es la única fuente: la landing y el
+        panel usan estas mismas piezas.
+      </p>
+    </div>
+  </div>
+
+  <nav class="cat-indice" aria-label="Secciones del catálogo">
+    <a href="#botones">Botones</a>
+    <a href="#campos">Campos</a>
+    <a href="#selector">Selector</a>
+    <a href="#fecha">Fecha y hora</a>
+    <a href="#editorial">Variante editorial</a>
+    <a href="#reglas">Reglas</a>
+  </nav>
+
+  {/* ---------------------------------------------------------- Botones */}
+  <section class="cat-seccion" id="botones" aria-labelledby="t-botones">
+    <h2 id="t-botones">Botones</h2>
+    <p class="cat-nota">Una sola acción principal por pantalla; el resto, secundarias. Mínimo táctil de 44 px.</p>
+
+    <div class="cat-demo">
+      <h3>Variantes</h3>
+      <div class="cat-fila">
+        <Button variante="primary">Guardar cambios</Button>
+        <Button variante="ghost">Cancelar</Button>
+        <Button variante="suave">Ver historial</Button>
+        <Button variante="peligro">Eliminar pago</Button>
+        <Button variante="enlace">Editar</Button>
+      </div>
+      <pre class="cat-codigo"><code>{`<Button variante="primary">Guardar cambios</Button>
+<Button variante="ghost">Cancelar</Button>
+<Button variante="peligro" data-confirmar="¿Eliminar este pago?">Eliminar pago</Button>`}</code></pre>
+    </div>
+
+    <div class="cat-demo">
+      <h3>Tamaños y con icono</h3>
+      <div class="cat-fila">
+        <Button><Icono nombre="mas" tam={16} /> Registrar pago</Button>
+        <Button tam="chico" variante="ghost"><Icono nombre="whatsapp" tam={16} /> Cobrar</Button>
+        <Button tam="chico" variante="suave">Chico</Button>
+        <button class="icbtn" type="button" aria-label="Buscar"><Icono nombre="buscar" tam={16} /></button>
+      </div>
+    </div>
+
+    <div class="cat-demo">
+      <h3>Estados</h3>
+      <div class="cat-fila">
+        <Button>Normal</Button>
+        <Button disabled>Deshabilitado</Button>
+        <Button cargando>Guardando</Button>
+        <Button variante="ghost" disabled>Deshabilitado</Button>
+      </div>
+      <p class="cat-nota">
+        <strong>Hover</strong> y <strong>foco</strong> se ven al pasar el cursor y al tabular. Al enviar un formulario el
+        botón pasa solo a «Guardando»: no admite un segundo clic.
+      </p>
+    </div>
+
+    <div class="cat-demo">
+      <h3>A todo el ancho</h3>
+      <Button bloque>Registrar cita</Button>
+    </div>
+  </section>
+
+  {/* ---------------------------------------------------------- Campos */}
+  <section class="cat-seccion" id="campos" aria-labelledby="t-campos">
+    <h2 id="t-campos">Campos de texto</h2>
+    <p class="cat-nota">Etiqueta siempre visible, ayuda permanente bajo el control y error con la forma de arreglarlo.</p>
+
+    <form class="cat-demo" data-demo novalidate>
+      <h3>Estados</h3>
+      <div class="campos">
+        <Field id="c-nombre" etiqueta="Nombre completo" requerido ayuda="Como aparece en su identificación.">
+          <Input id="c-nombre" placeholder="Ana Pérez López" autocomplete="name" requerido />
+        </Field>
+        <Field id="c-tel" etiqueta="Teléfono" ayuda="Diez dígitos; se usa para WhatsApp.">
+          <Input id="c-tel" type="tel" inputmode="tel" placeholder="55 1234 5678" autocomplete="tel" />
+        </Field>
+        <Field id="c-mail" etiqueta="Correo" error="Escribe un correo con @, por ejemplo ana@correo.com.">
+          <Input id="c-mail" type="email" value="ana@correo" invalido />
+        </Field>
+        <Field id="c-leer" etiqueta="Folio" ayuda="Se asigna solo y no se edita.">
+          <Input id="c-leer" value="CBPG-0142" soloLectura />
+        </Field>
+        <Field id="c-dis" etiqueta="Consultorio">
+          <Input id="c-dis" value="Centro" disabled />
+        </Field>
+        <Field id="c-monto" etiqueta="Monto" ayuda="Pesos mexicanos.">
+          <Input id="c-monto" type="text" inputmode="decimal" prefijo="$" sufijo="MXN" value="1,500.00" />
+        </Field>
+        <Field id="c-notas" etiqueta="Notas" class="field--ancho" ayuda="Solo las ve el equipo.">
+          <Textarea id="c-notas" placeholder="Indicaciones, alergias, preferencias de horario…" />
+        </Field>
+      </div>
+      <pre class="cat-codigo"><code>{`<Field id="tel" etiqueta="Teléfono" ayuda="Diez dígitos; se usa para WhatsApp.">
+  <Input id="tel" type="tel" inputmode="tel" autocomplete="tel" />
+</Field>`}</code></pre>
+    </form>
+  </section>
+
+  {/* ---------------------------------------------------------- Selector */}
+  <section class="cat-seccion" id="selector" aria-labelledby="t-selector">
+    <h2 id="t-selector">Selector</h2>
+    <p class="cat-nota">
+      En el móvil se abre como hoja inferior. Teclado: flechas, Inicio, Fin, escribir la primera letra y Enter.
+      Con más de 8 opciones suma un buscador que ignora acentos.
+    </p>
+
+    <form class="cat-demo" data-demo>
+      <h3>Variantes</h3>
+      <div class="campos">
+        <Field id="s-trat" etiqueta="Tratamiento" requerido>
+          <Select id="s-trat" opciones={tratamientos} vacio="Elige un tratamiento" requerido />
+        </Field>
+        <Field id="s-estado" etiqueta="Estado" ayuda="Con grupos.">
+          <Select id="s-estado" opciones={estados} value="activo" />
+        </Field>
+        <Field id="s-cons" etiqueta="Consultorio" ayuda="Con buscador: escribe «del v».">
+          <Select id="s-cons" opciones={consultorios} vacio="Elige un consultorio" />
+        </Field>
+        <Field id="s-dis" etiqueta="Periodo">
+          <Select id="s-dis" opciones={tratamientos} value="ortodoncia" disabled />
+        </Field>
+        <Field id="s-err" etiqueta="Origen" error="Elige de dónde llegó la persona.">
+          <Select id="s-err" opciones={tratamientos} vacio="Elige una opción" invalido />
+        </Field>
+      </div>
+      <div class="acciones">
+        <Button type="submit" variante="ghost" tam="chico">Probar validación</Button>
+      </div>
+      <pre class="cat-codigo"><code>{`<Field id="trat" etiqueta="Tratamiento" requerido>
+  <Select id="trat" opciones={tratamientos} vacio="Elige un tratamiento" requerido />
+</Field>`}</code></pre>
+    </form>
+  </section>
+
+  {/* ---------------------------------------------------------- Fecha */}
+  <section class="cat-seccion" id="fecha" aria-labelledby="t-fecha">
+    <h2 id="t-fecha">Fecha y hora</h2>
+    <p class="cat-nota">
+      Calendario propio, semana desde el lunes, hoy marcado con aro y punto. Flechas mueven por día y semana,
+      RePág/AvPág por mes. La hora se elige con botones; los minutos van de 5 en 5.
+    </p>
+
+    <form class="cat-demo" data-demo>
+      <h3>Variantes</h3>
+      <div class="campos">
+        <Field id="f-dia" etiqueta="Fecha de inicio" requerido>
+          <DatePicker id="f-dia" value={hoy} requerido />
+        </Field>
+        <Field id="f-vacio" etiqueta="Próxima revisión" ayuda="Opcional: el calendario ofrece «Borrar».">
+          <DatePicker id="f-vacio" placeholder="Sin fecha" />
+        </Field>
+        <Field id="f-hora" etiqueta="Cita" requerido ayuda="Fecha y hora, en hora de Ciudad de México.">
+          <DatePicker id="f-hora" conHora value={`${hoy}T16:30`} requerido />
+        </Field>
+        <Field id="f-rango" etiqueta="Fecha límite" ayuda="Solo los próximos 30 días.">
+          <DatePicker id="f-rango" min={hoy} max={dentroDeUnMes} />
+        </Field>
+        <Field id="f-dis" etiqueta="Fecha de alta">
+          <DatePicker id="f-dis" value={hoy} disabled />
+        </Field>
+        <Field id="f-err" etiqueta="Pagado el" error="Elige el día en que se recibió el pago.">
+          <DatePicker id="f-err" invalido />
+        </Field>
+      </div>
+      <pre class="cat-codigo"><code>{`<Field id="cita" etiqueta="Cita" requerido>
+  <DatePicker id="cita" conHora value="2026-12-07T16:30" requerido />
+</Field>`}</code></pre>
+    </form>
+  </section>
+
+  {/* ---------------------------------------------------------- Editorial */}
+  <section class="cat-seccion" id="editorial" aria-labelledby="t-editorial">
+    <h2 id="t-editorial">Variante editorial (landing)</h2>
+    <p class="cat-nota">
+      El sitio público usa las mismas piezas con otro carácter: esquinas rectas, tinta profunda y campos de una sola
+      línea. Se activa con la clase <code>landing</code> o, en el catálogo, <code>ui-line</code>.
+    </p>
+
+    <form class="cat-demo ui-line" data-demo>
+      <h3>Campos y botones</h3>
+      <div class="campos">
+        <Field id="e-nombre" etiqueta="Nombre">
+          <Input id="e-nombre" placeholder="Tu nombre" />
+        </Field>
+        <Field id="e-trat" etiqueta="Tratamiento de interés">
+          <Select id="e-trat" opciones={tratamientos} vacio="Elige una opción" />
+        </Field>
+        <Field id="e-fecha" etiqueta="Día preferido">
+          <DatePicker id="e-fecha" placeholder="Elige una fecha" min={hoy} />
+        </Field>
+        <Field id="e-err" etiqueta="Teléfono" error="Revisa el número: faltan dígitos.">
+          <Input id="e-err" type="tel" value="55 12" invalido />
+        </Field>
+      </div>
+      <div class="cat-fila">
+        <Button>Solicitar valoración</Button>
+        <Button variante="ghost">Ver tratamientos</Button>
+      </div>
+    </form>
+  </section>
+
+  {/* ---------------------------------------------------------- Reglas */}
+  <section class="cat-seccion" id="reglas" aria-labelledby="t-reglas">
+    <h2 id="t-reglas">Reglas de uso</h2>
+    <ul class="cat-reglas">
+      <li><strong>Un control, una pieza.</strong> Ningún botón, campo, selector ni fecha se escribe a mano: se usa el componente o la clase de <code>ui.css</code>.</li>
+      <li><strong>Etiqueta visible.</strong> El placeholder da un ejemplo, no nombra el campo. Obligatorio lleva «*» y el atributo <code>required</code>.</li>
+      <li><strong>Error junto al campo.</strong> Dice qué pasó y cómo arreglarlo; se anuncia con <code>role="alert"</code> y el campo cambia de color <em>y</em> lleva icono.</li>
+      <li><strong>Selectores y fechas siguen siendo nativos por debajo.</strong> El valor viaja en el formulario igual que antes; sin JavaScript se ve el control del navegador con la misma caja.</li>
+      <li><strong>Opt-out justificado.</strong> <code>data-ui="nativo"</code> deja el control del navegador. Solo para casos en línea que no caben como botón.</li>
+      <li><strong>Horas.</strong> El valor de fecha y hora es hora de pared de Ciudad de México; la conversión a UTC la hace <code>deMexicoAIso</code> en el servidor.</li>
+      <li><strong>Movimiento.</strong> 150–300 ms, solo <code>transform</code> y <code>opacity</code>; con «reducir movimiento» se apaga.</li>
+    </ul>
+  </section>
+</AdminLayout>
+
+<script is:inline>
+  // Los formularios del catálogo son de muestra: se valida, pero no se envía.
+  document.querySelectorAll('form[data-demo]').forEach((f) => {
+    f.addEventListener('submit', (e) => e.preventDefault());
+  });
+</script>

@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import '@/styles/ui.css';
 import { doctor, faqs } from '@/config/site';
 
 interface Props {
@@ -136,6 +137,10 @@ const faqSchema = {
       } else {
         reveals.forEach(revelar);
       }
+    </script>
+    <!-- Selector y calendario propios (src/scripts/ui) -->
+    <script>
+      import '@/scripts/ui';
     </script>
   </body>
 </html>
