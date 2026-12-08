@@ -2,14 +2,13 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import FirmaCanvas from '@/components/admin/FirmaCanvas.astro';
 import { obtener } from '@/lib/pacientes';
-import { firmaValida, guardarHistoria, obtenerHistoria } from '@/lib/expediente';
+import CampoHistoria from '@/components/admin/CampoHistoria.astro';
+import { firmaValida, guardarHistoria, obtenerHistoria, sugerenciasHistoria } from '@/lib/expediente';
 import {
   SECCIONES_HISTORIA,
+  armarSugerencias,
   esFecha,
   leerDatosHistoria,
-  nombreDeCampo,
-  MAX_AREA,
-  MAX_TEXTO,
 } from '@/lib/historia-clinica';
 import { hoyEnMexico } from '@/lib/formato';
 import type { HistoriaClinica, Paciente } from '@/lib/supabase/tipos';
@@ -47,9 +46,12 @@ if (Astro.request.method === 'POST') {
 let paciente: Paciente | null = null;
 let historia: HistoriaClinica | null = null;
 let fallo: string | null = null;
+let sugerencias = armarSugerencias([]);
 
 try {
   [paciente, historia] = await Promise.all([obtener(supabase, id), obtenerHistoria(supabase, id)]);
+  // Las sugerencias son comodidad: si fallan, el formulario sigue siendo útil.
+  sugerencias = await sugerenciasHistoria(supabase).catch(() => sugerencias);
 } catch (e) {
   console.error('[admin] no se pudo cargar la historia:', e instanceof Error ? e.message : 'desconocido');
   fallo = 'No pudimos cargar la historia clínica. Vuelve a intentarlo en un momento.';
@@ -61,10 +63,6 @@ const params = Astro.url.searchParams;
 const guardado = params.get('guardado') === '1';
 const error = params.get('error');
 const datos = historia?.datos ?? {};
-const valor = (campo: string): string => {
-  const v = datos[campo];
-  return typeof v === 'string' ? v : '';
-};
 ---
 
 <AdminLayout title={`Historia clínica de ${paciente?.nombre ?? 'paciente'}`} seccion="pacientes">
@@ -108,44 +106,9 @@ const valor = (campo: string): string => {
           <section class="exp-seccion" aria-labelledby={`sec-${seccion.id}`}>
             <h2 id={`sec-${seccion.id}`}>{seccion.titulo}</h2>
             <div class="campos">
-              {seccion.campos.map((campo) => {
-                const nombre = nombreDeCampo(campo.id);
-                const actual = valor(campo.id);
-                const clase = campo.ancho || campo.tipo === 'area' ? 'field field--ancho' : 'field';
-                return (
-                  <div class={clase}>
-                    <label for={nombre}>{campo.etiqueta}</label>
-                    {campo.tipo === 'area' ? (
-                      <textarea id={nombre} name={nombre} rows="4" maxlength={MAX_AREA}>{actual}</textarea>
-                    ) : campo.tipo === 'opciones' ? (
-                      <select id={nombre} name={nombre}>
-                        <option value="">—</option>
-                        {campo.opciones.map((op) => (
-                          <option value={op} selected={op === actual}>{op}</option>
-                        ))}
-                      </select>
-                    ) : campo.tipo === 'fecha' ? (
-                      <input id={nombre} name={nombre} type="date" value={actual} />
-                    ) : (
-                      <>
-                        <input
-                          id={nombre}
-                          name={nombre}
-                          type="text"
-                          maxlength={campo.max ?? MAX_TEXTO}
-                          value={actual}
-                          list={campo.sugerencias ? `lista-${campo.id}` : undefined}
-                        />
-                        {campo.sugerencias && (
-                          <datalist id={`lista-${campo.id}`}>
-                            {campo.sugerencias.map((s) => <option value={s} />)}
-                          </datalist>
-                        )}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
+              {seccion.campos.map((campo) => (
+                <CampoHistoria campo={campo} datos={datos} sugerencias={sugerencias} />
+              ))}
             </div>
           </section>
         ))}
@@ -169,4 +132,47 @@ const valor = (campo: string): string => {
       </form>
     )
   }
+
+  <script is:inline>
+    (() => {
+      // «Otro…» muestra el cuadro donde escribirlo.
+      for (const sel of document.querySelectorAll('select[data-con-otro]')) {
+        const otro = document.querySelector(`[data-otro-de="${sel.dataset.conOtro}"]`);
+        sel.addEventListener('change', () => {
+          if (!otro) return;
+          otro.hidden = sel.value !== 'Otro';
+          if (!otro.hidden) otro.focus();
+        });
+      }
+
+      // Edad: se calcula con la fecha de nacimiento, no se teclea.
+      const nac = document.getElementById('h_fecha_nacimiento');
+      const edad = document.getElementById('h_edad');
+      const calcular = () => {
+        if (!nac || !edad || !nac.value) { if (edad) edad.textContent = '—'; return; }
+        const [a, m, d] = nac.value.split('-').map(Number);
+        const hoy = new Date();
+        let meses = (hoy.getFullYear() - a) * 12 + (hoy.getMonth() + 1 - m);
+        if (hoy.getDate() < d) meses -= 1;
+        if (meses < 0) { edad.textContent = '—'; return; }
+        edad.textContent = meses < 12
+          ? `${meses} ${meses === 1 ? 'mes' : 'meses'}`
+          : `${Math.floor(meses / 12)} ${Math.floor(meses / 12) === 1 ? 'año' : 'años'}`;
+      };
+      nac?.addEventListener('input', calcular);
+
+      // ANB sugiere la clase esquelética. Es una ayuda: no rellena nada.
+      const anb = document.getElementById('h_anb');
+      const ayuda = document.getElementById('ayuda-anb');
+      if (anb && ayuda) {
+        const base = ayuda.textContent;
+        anb.addEventListener('input', () => {
+          const v = Number(anb.value);
+          if (anb.value === '' || Number.isNaN(v)) { ayuda.textContent = base; return; }
+          const clase = v < 0 ? 'III' : v <= 4 ? 'I' : 'II';
+          ayuda.textContent = `${base} Con este valor sugiere clase esquelética ${clase}.`;
+        });
+      }
+    })();
+  </script>
 </AdminLayout>

@@ -27,12 +27,24 @@ test.describe('Expediente clínico', () => {
     await page.getByLabel('No. de expediente').fill('E2E-001');
     await page.getByLabel('Ocupación').fill('Estudiante');
     await page.getByRole('textbox', { name: 'Motivo de la consulta' }).fill('Dientes chuecos');
-    await page.getByLabel('Nariz').selectOption('Mediana');
+    await page.locator('#h_nariz').selectOption('Mediana');
+
+    // Catálogos: lista con «Otro», selección múltiple, número con unidad y edad calculada.
+    await page.locator('#h_perfil').selectOption('Otro');
+    await page.getByLabel('Tipo de perfil: otro').fill('Recto con mentón retraído');
+    await page.getByLabel('Penicilina').check();
+    await page.getByLabel('Mencionarla: otro').fill('Sulfas');
+    await page.getByLabel('Overjet (mm)').fill('3.5');
+    await page.locator('#h_fecha_nacimiento').fill('2000-01-15');
+    await expect(page.locator('#h_edad')).not.toHaveText('—');
+    await page.getByLabel('ANB').fill('6');
+    await expect(page.locator('#ayuda-anb')).toContainText('clase esquelética II');
+
     await page.getByRole('button', { name: 'Guardar historia' }).click();
 
     await expect(page.getByText('Historia clínica guardada.')).toBeVisible();
     await expect(page.getByLabel('Ocupación')).toHaveValue('Estudiante');
-    await expect(page.getByLabel('Nariz')).toHaveValue('Mediana');
+    await expect(page.locator('#h_nariz')).toHaveValue('Mediana');
 
     const { data } = await clienteAdmin()
       .from('historias_clinicas')
@@ -41,6 +53,17 @@ test.describe('Expediente clínico', () => {
       .single();
     expect(data?.no_expediente).toBe('E2E-001');
     expect(data?.datos.nariz).toBe('Mediana');
+    expect(data?.datos.perfil).toBe('Otro: Recto con mentón retraído');
+    expect(data?.datos.alergia_cual).toBe('Penicilina; Otro: Sulfas');
+    expect(data?.datos.overjet_mm).toBe('3.5');
+    // La edad se calcula: no se guarda.
+    expect(data?.datos.edad).toBeUndefined();
+
+    // Y al releer, el «Otro» y las casillas vuelven como se dejaron.
+    await expect(page.locator('#h_perfil')).toHaveValue('Otro');
+    await expect(page.getByLabel('Tipo de perfil: otro')).toHaveValue('Recto con mentón retraído');
+    await expect(page.getByLabel('Penicilina')).toBeChecked();
+    await expect(page.getByLabel('Overjet (mm)')).toHaveValue('3.5');
   });
 
   test('el consentimiento no se firma sin firma y luego queda guardado', async ({ page }) => {
@@ -76,6 +99,8 @@ test.describe('Expediente clínico', () => {
   test('las notas de evolución se crean, editan y borran', async ({ page }) => {
     await entrarAlPanel(page, `/admin/pacientes/${pacienteId}/evolucion`);
 
+    await page.getByRole('button', { name: 'Cambio de arco' }).click();
+    await expect(page.getByLabel('Procedimientos realizados').first()).toHaveValue('Cambio de arco');
     await page.getByLabel('Procedimientos realizados').first().fill('Colocación de brackets superiores');
     await page.getByLabel('Plan próxima cita').first().fill('Alambre .014');
     await page.getByRole('button', { name: 'Guardar nota' }).click();
