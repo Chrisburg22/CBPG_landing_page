@@ -91,6 +91,15 @@ test.describe('Plan de tratamiento y pagos', () => {
     await expect(page.getByText(/^R-\d{8}-[0-9A-F]{12}$/)).toBeVisible();
     await expect(page.getByText(nombre)).toBeVisible();
 
+    // Los dos botones del recibo: compartir y descargar/imprimir el PDF.
+    await expect(page.getByRole('button', { name: 'Compartir PDF' })).toBeVisible();
+    const enlacePdf = page.getByRole('link', { name: 'Descargar o imprimir PDF' });
+    await expect(enlacePdf).toBeVisible();
+    const respuesta = await page.request.get((await enlacePdf.getAttribute('href'))!);
+    expect(respuesta.status()).toBe(200);
+    expect(respuesta.headers()['content-type']).toBe('application/pdf');
+    expect((await respuesta.body()).subarray(0, 5).toString()).toBe('%PDF-');
+
     const saldo = await saldoDePaciente(pacienteId);
     expect(Number(saldo?.pagado)).toBe(1000);
     expect(Number(saldo?.saldo)).toBe(11000);

@@ -30,6 +30,7 @@ if (!pago && !fallo) Astro.response.status = 404;
 
 const folio = pago ? folioDePago(pago) : '';
 const paciente = pago?.pacientes?.nombre ?? 'Paciente';
+const pdfUrl = pago ? `/admin/pagos/recibo/${pago.id}/pdf` : '';
 const enlaceWhatsapp = pago
   ? aWhatsappRecibo(pago.pacientes?.telefono ?? '', {
       nombre: paciente,
@@ -52,11 +53,28 @@ const enlaceWhatsapp = pago
     {
       pago && (
         <div class="recibo-acciones">
-          <button class="btn btn--ghost" type="button" data-imprimir>
-            Imprimir
+          <button
+            class="btn btn--ghost"
+            type="button"
+            data-compartir
+            data-pdf={pdfUrl}
+            data-archivo={`Recibo-${folio}.pdf`}
+            data-titulo={`Recibo ${folio}`}
+          >
+            Compartir PDF
           </button>
           <a
             class="btn btn--primary"
+            href={pdfUrl}
+            target="_blank"
+            rel="noopener"
+            data-descargar
+            data-archivo={`Recibo-${folio}.pdf`}
+          >
+            Descargar o imprimir PDF
+          </a>
+          <a
+            class="btn btn--ghost"
             href={enlaceWhatsapp}
             target="_blank"
             rel="noopener noreferrer"
@@ -67,6 +85,11 @@ const enlaceWhatsapp = pago
       )
     }
   </nav>
+  {
+    pago && (
+      <p class="recibo-estado" role="status" aria-live="polite" data-estado hidden />
+    )
+  }
 
   {
     fallo ? (
@@ -92,6 +115,77 @@ const enlaceWhatsapp = pago
   }
 
   <script is:inline>
-    document.querySelector('[data-imprimir]')?.addEventListener('click', () => window.print());
+    const boton = document.querySelector('[data-compartir]');
+    const estado = document.querySelector('[data-estado]');
+
+    function avisar(texto, error) {
+      if (!estado) return;
+      estado.textContent = texto;
+      estado.hidden = !texto;
+      estado.classList.toggle('recibo-estado--error', Boolean(error));
+    }
+
+    /**
+     * En teléfono, tableta o con el panel instalado como app, abrir el PDF en una
+     * pestaña nueva no sirve: Android lo manda a descargas sin avisar y la app
+     * instalada no tiene visor ni forma de volver. Ahí se descarga como archivo,
+     * en la misma pantalla. En escritorio se abre en el visor, que imprime.
+     */
+    function sinVisorDePdf() {
+      return (
+        window.matchMedia('(pointer: coarse)').matches ||
+        window.matchMedia('(display-mode: standalone)').matches ||
+        navigator.standalone === true
+      );
+    }
+
+    function guardar(blob, archivo) {
+      const enlace = document.createElement('a');
+      enlace.href = URL.createObjectURL(blob);
+      enlace.download = archivo;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
+    }
+
+    // Sin JavaScript de por medio en el clic: iOS pierde el gesto del usuario si
+    // se descarga después de un `await`, y el botón "no hace nada". Se deja un
+    // enlace normal que el navegador descarga por su cuenta (cabecera
+    // `attachment`), en la misma pantalla.
+    const descargar = document.querySelector('[data-descargar]');
+    if (descargar && sinVisorDePdf()) {
+      descargar.setAttribute('href', descargar.getAttribute('href') + '?descargar=1');
+      descargar.setAttribute('download', descargar.dataset.archivo);
+      descargar.removeAttribute('target');
+    }
+
+    boton?.addEventListener('click', async () => {
+      const { pdf, archivo, titulo } = boton.dataset;
+      boton.disabled = true;
+      avisar('');
+      try {
+        const respuesta = await fetch(pdf, { credentials: 'same-origin' });
+        if (!respuesta.ok) throw new Error('pdf');
+        const blob = await respuesta.blob();
+        const file = new File([blob], archivo, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: titulo });
+          return;
+        }
+
+        // Sin hoja de compartir (escritorio sin soporte): se descarga el archivo
+        // para que se adjunte a mano en WhatsApp, correo o donde sea.
+        guardar(blob, archivo);
+        avisar('Este navegador no puede compartir archivos; se descargó el PDF para que lo adjuntes.');
+      } catch (e) {
+        // Cerrar la hoja de compartir no es un error.
+        if (e && e.name === 'AbortError') return;
+        avisar('No pudimos preparar el PDF. Vuelve a intentarlo.', true);
+      } finally {
+        boton.disabled = false;
+      }
+    });
   </script>
 </ReciboLayout>

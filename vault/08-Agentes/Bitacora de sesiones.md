@@ -51,6 +51,12 @@ historial completo.
   sesión.
 - **Pendiente**: probar a mano el modal de cobro y la paginación con datos reales.
 
+## 2026-12-07 — Recibo: compartir PDF y descargar o imprimir
+
+- **Objetivo**: tras registrar un pago, ofrecer dos botones: compartir el recibo como PDF a otras apps y descargar o imprimir el PDF.
+- **Cambios**: `src/pages/admin/pagos/recibo/[id]/pdf.ts` (GET, SSR, genera el PDF con la sesión de quien pregunta), `src/lib/recibo-pdf.ts` (escritor de PDF mínimo, Helvetica WinAnsi, sin dependencias), botones y script en `recibo/[id].astro`, estilos en `recibo.css`.
+- **Decisión**: no se añadió `pdf-lib` (la instalación no se autorizó); el PDF se escribe a mano porque el recibo es una hoja de texto y líneas. «Compartir» usa Web Share API con archivo y, si el navegador no puede, descarga el PDF. «Descargar o imprimir» abre el PDF en pestaña nueva, cuyo visor trae ambas cosas.
+- **Pendientes**: probar en un teléfono real (hoja de compartir) y correr `pnpm test` con `.env` enlazado; en este worktree no hay `.env`, solo pasaron `pnpm check` y el render del PDF.
 ## 2026-12-07 — Consultorios por paciente, cita y pago
 
 - **Objetivo**: la doctora atiende en varios consultorios y un paciente puede ir a más de uno.

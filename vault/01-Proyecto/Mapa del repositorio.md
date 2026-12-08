@@ -1,7 +1,7 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: be3b9f0552d4
+hash: 81bec4f07a53
 actualizado: 2026-12-07
 tags:
   - proyecto
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **238 archivos** en las carpetas del proyecto.
+- **240 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -28,7 +28,7 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `e2e/` | 23 |
 | `public/` | 11 |
 | `scripts/` | 8 |
-| `src/` | 110 |
+| `src/` | 112 |
 | `supabase/` | 10 |
 
 Archivos sueltos en la raíz:
@@ -43,15 +43,15 @@ Archivos sueltos en la raíz:
 | `src/components/` | 28 |
 | `src/config/` | 1 |
 | `src/layouts/` | 3 |
-| `src/lib/` | 25 |
-| `src/pages/` | 30 |
+| `src/lib/` | 26 |
+| `src/pages/` | 31 |
 | `src/scripts/` | 5 |
 | `src/styles/` | 6 |
 | `src/types/` | 1 |
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (205) · `cobranza.ts` (106) · `consultorios.ts` (155) · `contacto-directo.ts` (112) · `formato.ts` (145) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (330) · `panel.ts` (39) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (205) · `cobranza.ts` (106) · `consultorios.ts` (155) · `contacto-directo.ts` (112) · `formato.ts` (145) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (330) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 
@@ -79,7 +79,7 @@ Archivos sueltos en la raíz:
 
 ## `e2e/`
 
-`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (350) · `cobranza.spec.ts` (78) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (273) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (163) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (142) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
+`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (350) · `cobranza.spec.ts` (78) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (273) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (172) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (142) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
 
 ## `docs/panel/`
 
