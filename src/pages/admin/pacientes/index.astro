@@ -12,6 +12,8 @@ import {
 } from '@/lib/pacientes';
 import { esIdConsultorio, listar as listarConsultorios, pacientesEn } from '@/lib/consultorios';
 import { saldoLegible } from '@/lib/formato';
+import Paginacion from '@/components/admin/Paginacion.astro';
+import { paginaDeUrl, paginar, type Pagina } from '@/lib/paginacion';
 import { fechaHora } from '@/lib/tiempo';
 import {
   ESTADOS_PACIENTE,
@@ -21,6 +23,9 @@ import {
 } from '@/lib/supabase/tipos';
 
 export const prerender = false;
+
+/** Filas por página en el listado de pacientes. */
+const POR_PAGINA = 15;
 
 /** Plural para los chips de filtro. */
 const PLURAL: Record<EstadoPaciente, string> = {
@@ -40,6 +45,7 @@ const consultorioParam = params.get('consultorio');
 const consultorioId = esIdConsultorio(consultorioParam) ? consultorioParam : undefined;
 
 let pacientes: PacienteListado[] = [];
+let pagina: Pagina<PacienteListado> = paginar([], 1, POR_PAGINA);
 let resumen = new Map<string, ResumenPaciente>();
 let porEstado: Record<EstadoPaciente, number> = { activo: 0, retencion: 0, pausado: 0, alta: 0 };
 let adeudo: string[] = [];
@@ -59,9 +65,11 @@ try {
         ? adeudo
         : delConsultorio;
   pacientes = await listar(supabase, { estado, busqueda, ids });
+  // Ya alfabéticos; el resumen (saldos y citas) se pide solo de la página visible.
+  pagina = paginar(pacientes, paginaDeUrl(params.get('p')), POR_PAGINA);
   resumen = await resumenes(
     supabase,
-    pacientes.map((p) => p.id)
+    pagina.filas.map((p) => p.id)
   );
 } catch (e) {
   console.error('[admin] listado de pacientes falló:', e instanceof Error ? e.message : 'desconocido');
@@ -198,6 +206,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
           </div>
         </div>
       ) : (
+        <>
         <div class="tabla-scroll">
           <table class="tabla">
             <thead>
@@ -210,7 +219,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
               </tr>
             </thead>
             <tbody>
-              {pacientes.map((p) => {
+              {pagina.filas.map((p) => {
                 const r = resumen.get(p.id);
                 const pagadas = r?.cuotasPagadas ?? 0;
                 const numCuotas = r?.numCuotas ?? 0;
@@ -275,6 +284,8 @@ function enlace(cambios: Record<string, string | undefined>): string {
             </tbody>
           </table>
         </div>
+        <Paginacion pagina={pagina} etiqueta="pacientes" />
+        </>
       )
     }
   </div>

@@ -61,6 +61,29 @@ pendiente → parcial (abono menor) → pagada (pagado ≥ monto)
 - Los importes llegan de Postgres `numeric` como **string**; no los conviertas a
   `number` sin pasar por `dinero()` de `src/lib/formato.ts`.
 
+## Cobro rápido de una mensualidad
+
+- Botón **Marcar pagado** en cada mensualidad pendiente (ficha del paciente y
+  «Por cobrar» de `/admin/pagos`). Abre `CobroRapido.astro`, un modal que solo
+  pregunta el método (efectivo, transferencia o tarjeta).
+- Envía `accion=pagar_cuota` con `cuota` y `metodo`. El importe **no viaja en el
+  formulario**: `marcarCuotaPagada()` (`src/lib/pagos.ts`) lee `restante` de
+  `vista_cuotas` y registra el pago de esa cifra. Si la cuota ya está pagada no
+  escribe nada, así que un doble clic no duplica el pago.
+- «Otro monto» sigue llevando a `/admin/pagos/nuevo?cuota=…` para abonos
+  parciales.
+
+## Orden y paginación en tablas con pacientes
+
+- Las tablas con pacientes van **alfabéticas** (`compararNombres`, sin distinguir
+  acentos ni mayúsculas) y **paginadas** en el servidor: `paginar()` y
+  `Paginacion.astro` (`src/lib/paginacion.ts`).
+- `/admin/pacientes`: 15 por página, parámetro `?p=`. El resumen de saldos y citas
+  se pide solo de la página visible.
+- `/admin/pagos`: «Por cobrar» (10, `?pc=`) y «Movimientos» (15, `?pm=`) paginan
+  por separado; `?q=` busca por nombre de paciente en ambas.
+- El tablero (`/admin`) conserva su cola corta por urgencia; no es una tabla.
+
 ## Recibos
 
 - Cada pago tiene un recibo imprimible en `/admin/pagos/recibo/<id>`, solo para
