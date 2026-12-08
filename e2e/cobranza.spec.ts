@@ -34,7 +34,9 @@ test.describe('Recordatorios de cobro', () => {
   });
 
   test('se anota el recordatorio y queda a la vista para no repetirlo', async ({ page }) => {
-    await entrarAlPanel(page, '/admin/pagos');
+    // Con búsqueda: el listado es alfabético y paginado, y la fila de prueba
+    // podría caer en otra página.
+    await entrarAlPanel(page, `/admin/pagos?q=${encodeURIComponent(nombre)}`);
 
     const fila = page.locator('tr', { hasText: nombre }).first();
     await expect(fila).toBeVisible();
