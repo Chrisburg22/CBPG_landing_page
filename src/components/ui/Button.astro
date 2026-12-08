@@ -1,0 +1,60 @@
+---
+/**
+ * Botón de la app. Un enlace si lleva `href`, un botón si no.
+ *
+ *  - `variante`: primary (la acción principal de la pantalla; una sola),
+ *    ghost (secundaria), suave (acento discreto), peligro (destructiva),
+ *    enlace (texto, dentro de filas), inverso (sobre fondo oscuro).
+ *  - `cargando`: pone `aria-busy`; el botón deja de aceptar clics y gira.
+ *    El texto no cambia de ancho, así que nada salta.
+ *  - Un botón solo con icono necesita `etiqueta` (aria-label).
+ *
+ * Catálogo: /admin/componentes
+ */
+interface Props {
+  variante?: 'primary' | 'ghost' | 'suave' | 'peligro' | 'enlace' | 'inverso';
+  tam?: 'normal' | 'chico';
+  bloque?: boolean;
+  href?: string;
+  type?: 'button' | 'submit' | 'reset';
+  cargando?: boolean;
+  disabled?: boolean;
+  etiqueta?: string;
+  class?: string;
+  [atributo: string]: unknown;
+}
+
+const {
+  variante = 'primary',
+  tam = 'normal',
+  bloque = false,
+  href,
+  type = 'button',
+  cargando = false,
+  disabled = false,
+  etiqueta,
+  class: extra,
+  ...resto
+} = Astro.props;
+
+const clases = [
+  'btn',
+  `btn--${variante}`,
+  tam === 'chico' && 'btn--chico',
+  bloque && 'btn--block',
+  extra,
+].filter(Boolean).join(' ');
+---
+
+{href && !disabled ? (
+  <a class={clases} href={href} aria-label={etiqueta} aria-busy={cargando ? 'true' : undefined} {...resto}><slot /></a>
+) : (
+  <button
+    class={clases}
+    type={type}
+    disabled={disabled}
+    aria-label={etiqueta}
+    aria-busy={cargando ? 'true' : undefined}
+    {...resto}
+  ><slot /></button>
+)}

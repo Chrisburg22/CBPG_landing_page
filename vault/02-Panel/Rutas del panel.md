@@ -1,7 +1,7 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 31b086c15801
+hash: 7df9a9fd1237
 actualizado: 2026-12-07
 tags:
   - panel
@@ -15,7 +15,7 @@ tags:
 Rutas de `src/pages/`, su tipo, si se renderizan en el servidor y quién
 puede verlas. Se genera desde los archivos y desde `src/lib/roles.ts`.
 
-- **33 rutas**: 27 de panel, 2 de API, 4 públicas.
+- **35 rutas**: 29 de panel, 2 de API, 4 públicas.
 - **0 rutas de panel/API sin `prerender = false`.** Si hay alguna, el panel quedaría público.
 - `doctora + recepción` = cualquier cuenta con fila en `admins`; RLS sigue
   decidiendo las filas.
@@ -30,6 +30,7 @@ puede verlas. Se genera desde los archivos y desde `src/lib/roles.ts`.
 | `/admin/agenda/ocupacion` | endpoint | SSR | doctora + recepción | `src/pages/admin/agenda/ocupacion.ts` |
 | `/admin/auth/entrar` | endpoint | SSR | público | `src/pages/admin/auth/entrar.ts` |
 | `/admin/auth/salir` | endpoint | SSR | público | `src/pages/admin/auth/salir.ts` |
+| `/admin/componentes` | página | SSR | doctora + recepción | `src/pages/admin/componentes.astro` |
 | `/admin/consultorios` | página | SSR | doctora | `src/pages/admin/consultorios/index.astro` |
 | `/admin` | página | SSR | doctora + recepción | `src/pages/admin/index.astro` |
 | `/admin/integracion/google/callback` | endpoint | SSR | doctora | `src/pages/admin/integracion/google/callback.ts` |
@@ -46,6 +47,7 @@ puede verlas. Se genera desde los archivos y desde `src/lib/roles.ts`.
 | `/admin/pacientes/nuevo` | página | SSR | doctora | `src/pages/admin/pacientes/nuevo.astro` |
 | `/admin/pagos` | página | SSR | doctora | `src/pages/admin/pagos/index.astro` |
 | `/admin/pagos/nuevo` | página | SSR | doctora | `src/pages/admin/pagos/nuevo.astro` |
+| `/admin/pagos/recibo/[id]/pdf` | endpoint | SSR | doctora | `src/pages/admin/pagos/recibo/[id]/pdf.ts` |
 | `/admin/pagos/recibo/[id]` | página | SSR | doctora | `src/pages/admin/pagos/recibo/[id].astro` |
 | `/admin/prospectos/[id]/convertir` | página | SSR | doctora | `src/pages/admin/prospectos/[id]/convertir.astro` |
 | `/admin/prospectos/[id]` | página | SSR | doctora + recepción | `src/pages/admin/prospectos/[id].astro` |

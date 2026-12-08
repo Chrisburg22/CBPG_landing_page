@@ -1,7 +1,7 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 2ac7140f8b3c
+hash: ef95c3f9e738
 actualizado: 2026-12-07
 tags:
   - proyecto
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **234 archivos** en las carpetas del proyecto.
+- **251 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -28,7 +28,7 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `e2e/` | 24 |
 | `public/` | 11 |
 | `scripts/` | 8 |
-| `src/` | 104 |
+| `src/` | 121 |
 | `supabase/` | 11 |
 
 Archivos sueltos en la raíz:
@@ -40,18 +40,18 @@ Archivos sueltos en la raíz:
 | Carpeta | Archivos |
 | --- | --- |
 | `src/assets/` | 9 |
-| `src/components/` | 21 |
+| `src/components/` | 29 |
 | `src/config/` | 3 |
 | `src/layouts/` | 3 |
-| `src/lib/` | 26 |
-| `src/pages/` | 33 |
-| `src/scripts/` | 1 |
-| `src/styles/` | 5 |
+| `src/lib/` | 28 |
+| `src/pages/` | 35 |
+| `src/scripts/` | 5 |
+| `src/styles/` | 6 |
 | `src/types/` | 1 |
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (205) · `cobranza.ts` (106) · `consultorios.ts` (155) · `contacto-directo.ts` (112) · `expediente.ts` (191) · `formato.ts` (145) · `historia-clinica.ts` (266) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (316) · `pagos.ts` (292) · `panel.ts` (39) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (205) · `cobranza.ts` (106) · `consultorios.ts` (155) · `contacto-directo.ts` (112) · `expediente.ts` (191) · `formato.ts` (145) · `historia-clinica.ts` (266) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (330) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 
@@ -67,7 +67,7 @@ Archivos sueltos en la raíz:
 
 ## `src/components/admin/` — panel
 
-`AvisoContactado.astro` (88) · `CampoConsultorio.astro` (37) · `CamposPaciente.astro` (93) · `FirmaCanvas.astro` (107) · `Icono.astro` (51) · `NavPanel.astro` (104) · `Recibo.astro` (110) · `SelectorConsultorios.astro` (51)
+`AvisoContactado.astro` (88) · `CampoConsultorio.astro` (37) · `CamposPaciente.astro` (93) · `CobroRapido.astro` (57) · `FirmaCanvas.astro` (107) · `Icono.astro` (51) · `NavPanel.astro` (104) · `Paginacion.astro` (85) · `Recibo.astro` (110) · `SelectorConsultorios.astro` (51)
 
 ## `scripts/`
 
@@ -79,7 +79,7 @@ Archivos sueltos en la raíz:
 
 ## `e2e/`
 
-`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (350) · `cobranza.spec.ts` (76) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `expediente.spec.ts` (104) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (273) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (163) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (146) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
+`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (350) · `cobranza.spec.ts` (78) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `expediente.spec.ts` (104) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (273) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (172) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (146) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
 
 ## `docs/panel/`
 

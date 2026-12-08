@@ -1,0 +1,85 @@
+---
+import Icono from '@/components/admin/Icono.astro';
+import { numerosDePagina, type Pagina } from '@/lib/paginacion';
+
+/**
+ * Pie de tabla: «11–20 de 47» y los enlaces a las otras páginas.
+ *
+ * Son enlaces normales (`?p=2`) que conservan el resto de la URL —filtros,
+ * búsqueda, mes—, así que funcionan sin JavaScript. Cuando una página tiene dos
+ * tablas, cada una usa su propio `parametro` y cambiar de página en una no
+ * mueve la otra.
+ */
+interface Props {
+  pagina: Pagina<unknown>;
+  /** Nombre del parámetro de URL. */
+  parametro?: string;
+  /** Qué se está contando, en plural: «pacientes», «movimientos». */
+  etiqueta?: string;
+  /** Ancla a la que volver al cambiar de página, para no perder la tabla de vista. */
+  ancla?: string;
+}
+
+const { pagina, parametro = 'p', etiqueta = 'resultados', ancla } = Astro.props as Props;
+
+function enlace(n: number): string {
+  const nuevos = new URLSearchParams(Astro.url.searchParams);
+  if (n <= 1) nuevos.delete(parametro);
+  else nuevos.set(parametro, String(n));
+  const cadena = nuevos.toString();
+  return `${Astro.url.pathname}${cadena ? `?${cadena}` : ''}${ancla ? `#${ancla}` : ''}`;
+}
+
+const hayVarias = pagina.totalPaginas > 1;
+const numeros = numerosDePagina(pagina.pagina, pagina.totalPaginas);
+---
+
+{
+  hayVarias && (
+    <nav class="paginacion" aria-label={`Páginas de ${etiqueta}`}>
+      <span class="paginacion__cuenta">
+        {pagina.desde}–{pagina.hasta} de {pagina.total} {etiqueta}
+      </span>
+      <ul class="paginacion__lista">
+        <li>
+          {pagina.pagina > 1 ? (
+            <a class="paginacion__enlace" href={enlace(pagina.pagina - 1)} rel="prev" aria-label="Página anterior">
+              <Icono nombre="izquierda" tam={16} />
+            </a>
+          ) : (
+            <span class="paginacion__enlace paginacion__enlace--apagado" aria-hidden="true">
+              <Icono nombre="izquierda" tam={16} />
+            </span>
+          )}
+        </li>
+        {numeros.map((n) =>
+          n === null ? (
+            <li class="paginacion__hueco" aria-hidden="true">…</li>
+          ) : (
+            <li>
+              <a
+                class="paginacion__enlace"
+                href={enlace(n)}
+                aria-current={n === pagina.pagina ? 'page' : undefined}
+                aria-label={`Página ${n}`}
+              >
+                {n}
+              </a>
+            </li>
+          )
+        )}
+        <li>
+          {pagina.pagina < pagina.totalPaginas ? (
+            <a class="paginacion__enlace" href={enlace(pagina.pagina + 1)} rel="next" aria-label="Página siguiente">
+              <Icono nombre="derecha" tam={16} />
+            </a>
+          ) : (
+            <span class="paginacion__enlace paginacion__enlace--apagado" aria-hidden="true">
+              <Icono nombre="derecha" tam={16} />
+            </span>
+          )}
+        </li>
+      </ul>
+    </nav>
+  )
+}

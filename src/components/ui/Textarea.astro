@@ -1,0 +1,29 @@
+---
+/** Texto largo. Va dentro de <Field>. Crece en vertical, nunca en horizontal. */
+interface Props {
+  id: string;
+  name?: string;
+  value?: string;
+  placeholder?: string;
+  filas?: number;
+  requerido?: boolean;
+  disabled?: boolean;
+  invalido?: boolean;
+  class?: string;
+  [atributo: string]: unknown;
+}
+const { id, name = id, value = '', placeholder, filas = 3, requerido = false, disabled = false, invalido = false, class: extra, ...resto } = Astro.props;
+---
+
+<textarea
+  id={id}
+  name={name}
+  rows={filas}
+  placeholder={placeholder}
+  required={requerido}
+  disabled={disabled}
+  aria-invalid={invalido ? 'true' : undefined}
+  aria-describedby={`${id}-ayuda ${id}-error`}
+  class={extra}
+  {...resto}
+>{value}</textarea>

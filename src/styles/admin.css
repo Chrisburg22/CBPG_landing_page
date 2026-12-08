@@ -322,37 +322,7 @@ body.admin {
 /* ============================================================
    Controles
    ============================================================ */
-.admin .btn { transition: background .2s, box-shadow .2s, border-color .2s, color .2s; }
-.admin .btn:hover { transform: none; }
-.admin .btn--primary { background: var(--teal-500); }
-.admin .btn--primary:hover { background: var(--teal-600); }
-.admin .btn--ghost { border-color: var(--line-strong); }
-.admin .btn--ghost:hover { border-color: var(--ink); background: var(--surface); }
-.btn--chico { padding: 9px 16px; font-size: var(--text-md); min-height: var(--control); }
-.btn--suave { background: var(--teal-100); color: var(--teal-600); border-color: transparent; }
-.btn--suave:hover { background: var(--teal-200); }
-.btn--peligro { background: transparent; color: var(--bad-700); border-color: var(--bad-200); }
-.btn--peligro:hover { background: var(--bad-50); }
-.btn--enlace {
-  background: none;
-  border: 0;
-  padding: 0 6px;
-  min-height: var(--control);
-  color: var(--teal-600);
-  font: inherit;
-  font-size: var(--text-md);
-  font-weight: 600;
-  cursor: pointer;
-}
-/* Mientras un formulario viaja: el botón no admite un segundo clic y lo dice. */
-.admin .btn[disabled],
-.admin .btn[aria-busy='true'] {
-  background: var(--neutral-50);
-  color: #857c70;
-  border-color: var(--line);
-  box-shadow: none;
-  cursor: progress;
-}
+/* Botones y campos: ui.css (catálogo en /admin/componentes). */
 .icbtn {
   width: var(--control);
   height: var(--control);
@@ -449,49 +419,6 @@ body.admin {
 .fchip--peligro[aria-current='true'] { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
 .fchip--peligro[aria-current='true'] .fchip__n { color: #fff; }
 
-/* ---------- Campos: base ---------- */
-/* Al separar la landing (`.landing .field`, landing.css) global.css dejó de
-   traer el `.field` base y los formularios del panel perdieron etiqueta en
-   bloque, ancho completo y espaciado. Se restaura aquí, solo para `.admin`.
-   `:where()` mantiene la especificidad original (0,1,1) para que los
-   ajustes de más abajo —tarjetas, importes, selectores— sigan ganando. */
-:where(.admin) .field { margin-bottom: 18px; }
-:where(.admin) .field label { display: block; font-size: var(--text-md); font-weight: 600; margin-bottom: 7px; }
-:where(.admin) .field input,
-:where(.admin) .field select,
-:where(.admin) .field textarea {
-  width: 100%;
-  font-family: var(--font-body);
-  font-size: var(--text-base);
-  color: var(--ink);
-  padding: 13px 15px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  transition: border-color var(--dur-base) var(--ease-in-out),
-              box-shadow var(--dur-base) var(--ease-in-out);
-}
-:where(.admin) .field input::placeholder,
-:where(.admin) .field textarea::placeholder { color: var(--ink-mute); opacity: 1; }
-:where(.admin) .field textarea { resize: vertical; min-height: 92px; }
-
-/* ---------- Campos ---------- */
-/* El borde de campo del sitio (`--line`) no llega al 3:1 que exige WCAG para
-   controles. En el panel se oscurece; la landing no se toca. */
-.admin .field input,
-.admin .field select,
-.admin .field textarea {
-  border-color: var(--line-strong);
-  background: var(--surface);
-}
-.admin .field input:not([type='checkbox']):not([type='radio']),
-.admin .field select { min-height: 48px; }
-.admin .field input:focus,
-.admin .field select:focus,
-.admin .field textarea:focus {
-  border-color: var(--teal-500);
-  box-shadow: 0 0 0 3px var(--teal-100);
-}
-.field__ayuda { display: block; font-size: 12.5px; color: var(--ink-soft); margin-top: 6px; }
 .field--ancho { grid-column: 1 / -1; }
 .campos {
   display: grid;
@@ -1432,6 +1359,58 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
   .dialogo-confirmar[open] { animation: dialogo-confirmar-in var(--dur-base) var(--ease-out); }
   @keyframes dialogo-confirmar-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 }
+
+/* ============================================================
+   Catálogo de componentes (/admin/componentes)
+   ============================================================ */
+.cat-indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.cat-indice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  padding-inline: 14px;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cat-indice a:hover { border-color: var(--ink); }
+}
+.cat-seccion { margin-bottom: 44px; scroll-margin-top: 16px; }
+.cat-seccion > h2 { font-family: var(--font-display); font-size: 26px; font-weight: 500; margin-bottom: 6px; }
+.cat-nota { max-width: 62ch; margin-bottom: 16px; font-size: var(--text-md); color: var(--ink-soft); }
+.cat-demo {
+  margin-bottom: 18px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.cat-demo > h3 { margin-bottom: 14px; font-size: var(--text-md); font-weight: 700; color: var(--ink-soft); }
+.cat-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
+.cat-codigo {
+  margin-top: 16px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.cat-reglas { display: grid; gap: 10px; padding-left: 20px; max-width: 70ch; font-size: var(--text-md); }
+.cat-reglas code, .cat-nota code { font-size: 0.92em; padding: 1px 5px; background: var(--surface-2); border-radius: 4px; }
+
 /* ---------- Filas deslizables ----------
    El botón Eliminar vive detrás de la fila y solo se descubre deslizándola de
    derecha a izquierda. `touch-action: pan-y` deja pasar el scroll vertical. */
@@ -1515,3 +1494,29 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
 .nota-evolucion dl { margin: 0; display: grid; gap: 6px; }
 .nota-evolucion dt { font-size: 12.5px; color: var(--ink-soft); }
 .nota-evolucion dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Paginación al pie de una tabla ---------- */
+.paginacion {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px 16px;
+  padding: 14px clamp(18px, 2.4vw, 26px);
+  border-top: 1px solid var(--line);
+}
+.paginacion__cuenta { font-size: var(--text-md); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.paginacion__lista { display: flex; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.paginacion__hueco { color: var(--ink-soft); padding: 0 2px; }
+.paginacion__enlace {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--control-sm); min-height: var(--control-sm); padding: 0 10px;
+  border: 1px solid var(--line-strong); border-radius: 100px;
+  background: var(--surface); color: var(--ink);
+  font-size: var(--text-md); font-weight: 500; font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+a.paginacion__enlace:hover { border-color: var(--ink); }
+.paginacion__enlace[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: var(--on-accent); }
+.paginacion__enlace--apagado { opacity: .4; }
+
+/* ---------- Cobro rápido: método de pago en el modal ---------- */
+.modal__metodos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 420px) { .modal__metodos { grid-template-columns: 1fr; } }

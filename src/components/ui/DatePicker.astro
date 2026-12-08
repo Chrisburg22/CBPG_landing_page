@@ -1,0 +1,50 @@
+---
+/**
+ * Fecha o fecha y hora. Es un `<input type="date">` / `datetime-local` (el
+ * valor viaja como 'AAAA-MM-DD' o 'AAAA-MM-DDTHH:MM', igual que antes) que
+ * `src/scripts/ui` presenta con el calendario de la app.
+ *
+ *  - `conHora`: añade la rejilla de hora y minutos (de 5 en 5).
+ *  - `min` / `max`: los días fuera de rango se ven tachados y no se eligen.
+ *  - `horaMin` / `horaMax`: horas ofrecidas (por defecto 7 a 21).
+ *  - Sin `requerido`, el calendario ofrece «Borrar».
+ */
+interface Props {
+  id: string;
+  name?: string;
+  value?: string;
+  conHora?: boolean;
+  min?: string;
+  max?: string;
+  horaMin?: number;
+  horaMax?: number;
+  placeholder?: string;
+  requerido?: boolean;
+  disabled?: boolean;
+  invalido?: boolean;
+  class?: string;
+  [atributo: string]: unknown;
+}
+const {
+  id, name = id, value = '', conHora = false, min, max, horaMin, horaMax, placeholder,
+  requerido = false, disabled = false, invalido = false, class: extra, ...resto
+} = Astro.props;
+---
+
+<input
+  id={id}
+  name={name}
+  type={conHora ? 'datetime-local' : 'date'}
+  value={value}
+  min={min}
+  max={max}
+  required={requerido}
+  disabled={disabled}
+  aria-invalid={invalido ? 'true' : undefined}
+  aria-describedby={`${id}-ayuda ${id}-error`}
+  data-hora-min={horaMin}
+  data-hora-max={horaMax}
+  data-placeholder={placeholder}
+  class={extra}
+  {...resto}
+/>

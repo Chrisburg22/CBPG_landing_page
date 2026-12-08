@@ -35,6 +35,37 @@ historial completo.
 - **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. `e2e/expediente.spec.ts` NO se ha corrido: necesita la migración aplicada.
 - **Pendiente**: aplicar `0010` a producción a mano; correr `pnpm test`; la doctora debe dictar el catálogo de tipo de sonrisa, línea de sonrisa y forma de dientes (hoy texto libre con una sugerencia); confirmar que «C.D.E.O.» + nombre en la firma es lo que quiere.
 
+
+## 2026-12-07 — Biblioteca de componentes propia (botones, campos, selector, calendario)
+
+- **Objetivo**: que todos los botones, inputs, selects y fechas sean piezas propias de la app, con un catálogo tipo Storybook.
+- **Cambios**: `src/styles/ui.css` unifica botones y campos (se retiraron los duplicados de `global.css`, `admin.css` y `landing.css`); `src/components/ui/` (Button, Field, Input, Textarea, Select, DatePicker); `src/scripts/ui/` (selector y calendario propios sobre el control nativo); catálogo en `/admin/componentes`.
+- **Decisión**: el control nativo sigue en el formulario y solo se oculta, así el valor viaja igual. `data-ui="nativo"` es el opt-out. Variante «app» por defecto en el panel y «editorial» en la landing (`.landing` / `.ui-line`). Las islas de React se mejoran tras hidratar.
+- **Pendiente**: revisar en navegador pagos/nuevo, pacientes y el chip de prospectos con datos reales; migrar `.icbtn` y botones sueltos; si en dev aparece `_jsxDEV is not a function`, borrar `node_modules/.vite` y reiniciar.
+
+## 2026-12-07 — Cobro rápido de mensualidades y tablas de pacientes alfabéticas y paginadas
+
+- **Objetivo**: un botón para marcar rápido una mensualidad como pagada, y que
+  toda tabla con pacientes salga ordenada alfabéticamente y con paginación.
+- **Cambios**: `CobroRapido.astro` + `marcarCuotaPagada()` en `src/lib/pagos.ts`;
+  botón en la ficha del paciente y en «Por cobrar»; `src/lib/paginacion.ts` y
+  `Paginacion.astro`; `/admin/pacientes` y `/admin/pagos` ordenados y paginados;
+  búsqueda `?q=` en Pagos. Ver [[Pacientes y cobranza]].
+- **Decisión**: el importe del cobro rápido lo toma la base, no el formulario.
+  El listado de pacientes ya no ordena por inicio sino por nombre. El tablero
+  `/admin` se dejó como cola por urgencia. Las E2E de Pagos entran con `?q=` para
+  no depender de la página en que caiga la fila de prueba.
+- **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. No se
+  corrieron las E2E (escriben en el Supabase real) ni se probó la interfaz con
+  sesión.
+- **Pendiente**: probar a mano el modal de cobro y la paginación con datos reales.
+
+## 2026-12-07 — Recibo: compartir PDF y descargar o imprimir
+
+- **Objetivo**: tras registrar un pago, ofrecer dos botones: compartir el recibo como PDF a otras apps y descargar o imprimir el PDF.
+- **Cambios**: `src/pages/admin/pagos/recibo/[id]/pdf.ts` (GET, SSR, genera el PDF con la sesión de quien pregunta), `src/lib/recibo-pdf.ts` (escritor de PDF mínimo, Helvetica WinAnsi, sin dependencias), botones y script en `recibo/[id].astro`, estilos en `recibo.css`.
+- **Decisión**: no se añadió `pdf-lib` (la instalación no se autorizó); el PDF se escribe a mano porque el recibo es una hoja de texto y líneas. «Compartir» usa Web Share API con archivo y, si el navegador no puede, descarga el PDF. «Descargar o imprimir» abre el PDF en pestaña nueva, cuyo visor trae ambas cosas.
+- **Pendientes**: probar en un teléfono real (hoja de compartir) y correr `pnpm test` con `.env` enlazado; en este worktree no hay `.env`, solo pasaron `pnpm check` y el render del PDF.
 ## 2026-12-07 — Consultorios por paciente, cita y pago
 
 - **Objetivo**: la doctora atiende en varios consultorios y un paciente puede ir a más de uno.
