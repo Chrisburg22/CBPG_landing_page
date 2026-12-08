@@ -1,0 +1,258 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Icono from '@/components/admin/Icono.astro';
+import {
+  cambiarActivo,
+  esIdConsultorio,
+  limpiarNombre,
+  obtener,
+  pacientesEn,
+  renombrar,
+} from '@/lib/consultorios';
+import { proximasDelConsultorio } from '@/lib/citas';
+import { listar as listarPacientes, type PacienteListado } from '@/lib/pacientes';
+import { limitesDelMes, listarMovimientos, type MovimientoPago } from '@/lib/pagos';
+import { dinero, dineroCorto, fechaCorta, hoyEnMexico, sumar } from '@/lib/formato';
+import { fechaHora } from '@/lib/tiempo';
+import {
+  ETIQUETA_ESTADO_CITA,
+  ETIQUETA_ESTADO_PACIENTE,
+  ETIQUETA_TIPO_CITA,
+  type Cita,
+  type Consultorio,
+} from '@/lib/supabase/tipos';
+
+// Solo la doctora (prefijo /admin/consultorios en SOLO_DOCTORA) y RLS lo repite.
+export const prerender = false;
+
+const supabase = Astro.locals.supabase;
+const id = Astro.params.id ?? '';
+if (!esIdConsultorio(id)) return Astro.redirect('/admin/consultorios', 303);
+
+// POST → redirect 303 → GET, como el resto del panel.
+if (Astro.request.method === 'POST') {
+  const datos = await Astro.request.formData();
+  const accion = String(datos.get('accion') ?? '');
+  try {
+    if (accion === 'renombrar') {
+      const nombre = limpiarNombre(String(datos.get('nombre') ?? ''));
+      if (!nombre) return Astro.redirect(`/admin/consultorios/${id}?error=nombre`, 303);
+      await renombrar(supabase, id, nombre);
+    } else if (accion === 'cerrar' || accion === 'abrir') {
+      await cambiarActivo(supabase, id, accion === 'abrir');
+    }
+    return Astro.redirect(`/admin/consultorios/${id}?guardado=1`, 303);
+  } catch (e) {
+    const mensaje = e instanceof Error ? e.message : 'desconocido';
+    console.error('[admin] consultorio:', mensaje);
+    return Astro.redirect(`/admin/consultorios/${id}?error=${mensaje.startsWith('Ya existe') ? 'repetido' : 'guardar'}`, 303);
+  }
+}
+
+const hoy = hoyEnMexico();
+const { desde, hasta } = limitesDelMes(hoy);
+const nombreMes = new Date(`${hoy.slice(0, 7)}-15T12:00:00`).toLocaleDateString('es-MX', { month: 'long' });
+
+let consultorio: Consultorio | null = null;
+let pacientes: PacienteListado[] = [];
+let citas: Cita[] = [];
+let pagos: MovimientoPago[] = [];
+let fallo: string | null = null;
+try {
+  consultorio = await obtener(supabase, id);
+  if (consultorio) {
+    const ids = await pacientesEn(supabase, id);
+    [pacientes, citas, pagos] = await Promise.all([
+      listarPacientes(supabase, { ids }),
+      proximasDelConsultorio(supabase, id),
+      listarMovimientos(supabase, { desde, hasta, consultorioId: id }),
+    ]);
+  }
+} catch (e) {
+  console.error('[admin] consultorio falló:', e instanceof Error ? e.message : 'desconocido');
+  fallo = 'No pudimos cargar el consultorio. Vuelve a intentarlo en un momento.';
+}
+
+const cobrado = sumar(pagos.map((p) => p.monto));
+const params = Astro.url.searchParams;
+const error = params.get('error');
+const MENSAJES: Record<string, string> = {
+  nombre: 'El nombre no puede quedar vacío.',
+  repetido: 'Ya existe un consultorio con ese nombre.',
+  guardar: 'No se pudo guardar. Inténtalo otra vez.',
+};
+---
+
+<AdminLayout title={consultorio?.nombre ?? 'Consultorio'} seccion="consultorios">
+  <div class="admin-head">
+    <div>
+      <h1>{consultorio?.nombre ?? 'Consultorio'}</h1>
+      <p>
+        {consultorio && !consultorio.activo ? 'Cerrado · conserva su historial' : 'Pacientes, citas y cobros de este consultorio'}
+      </p>
+    </div>
+    <a class="btn btn--ghost btn--chico" href="/admin/consultorios">← Consultorio</a>
+  </div>
+
+  {fallo && <p class="aviso aviso--error" role="alert">{fallo}</p>}
+  {
+    !consultorio && !fallo && (
+      <div class="panel vacio">
+        <strong>No encontramos ese consultorio</strong>
+        <p>
+          <a href="/admin/consultorios">Volver a la lista</a>
+        </p>
+      </div>
+    )
+  }
+  {
+    error && (
+      <p class="aviso aviso--error" role="alert">
+        <Icono nombre="alerta" />
+        <span class="aviso__texto">{MENSAJES[error] ?? MENSAJES.guardar}</span>
+      </p>
+    )
+  }
+  {
+    params.get('guardado') === '1' && (
+      <p class="aviso aviso--ok" role="status">
+        <Icono nombre="hecho" />
+        <span class="aviso__texto">Guardado.</span>
+      </p>
+    )
+  }
+
+  {
+    consultorio && (
+      <>
+        <section class="panel" aria-label="Resumen">
+          <div class="kpis">
+            <div class="kpi">
+              <span class="kpi__v">{pacientes.length}</span>
+              <span class="kpi__d">{pacientes.length === 1 ? 'paciente' : 'pacientes'}</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi__v">{citas.length}</span>
+              <span class="kpi__d">{citas.length === 1 ? 'cita próxima' : 'citas próximas'}</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi__v">{dineroCorto(cobrado)}</span>
+              <span class="kpi__d">cobrado en {nombreMes}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="t-pacientes">
+          <h2 class="panel__titulo" id="t-pacientes">
+            Pacientes <small>{pacientes.length}</small>
+          </h2>
+          {
+            pacientes.length === 0 ? (
+              <p class="panel__texto">Ningún paciente asignado. Se asigna desde su ficha.</p>
+            ) : (
+              <div class="tabla-scroll">
+                <table class="tabla">
+                  <tbody>
+                    {pacientes.map((p) => (
+                      <tr>
+                        <td>
+                          <a class="tabla__nombre" href={`/admin/pacientes/${p.id}`}>{p.nombre}</a>
+                          <span class="tabla__sec">{p.tratamiento}</span>
+                        </td>
+                        <td class="tabla__estado">
+                          <span class={`chip chip--chico chip--${p.estado}`}>{ETIQUETA_ESTADO_PACIENTE[p.estado]}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+        </section>
+
+        <section class="panel" aria-labelledby="t-citas">
+          <h2 class="panel__titulo" id="t-citas">Próximas citas</h2>
+          {
+            citas.length === 0 ? (
+              <p class="panel__texto">No hay citas próximas en este consultorio.</p>
+            ) : (
+              <div class="tabla-scroll">
+                <table class="tabla">
+                  <tbody>
+                    {citas.map((c) => (
+                      <tr>
+                        <td class="tabla__nowrap">
+                          <a href={`/admin/agenda/${c.id}`}>
+                            <span class="num">{fechaHora(c.inicia_en)}</span>
+                          </a>
+                        </td>
+                        <td>
+                          {c.nombre_contacto}
+                          <span class="tabla__sec">{ETIQUETA_TIPO_CITA[c.tipo]}</span>
+                        </td>
+                        <td class="tabla__estado">{ETIQUETA_ESTADO_CITA[c.estado]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+        </section>
+
+        <section class="panel" aria-labelledby="t-pagos">
+          <h2 class="panel__titulo" id="t-pagos">Cobros de {nombreMes}</h2>
+          {
+            pagos.length === 0 ? (
+              <p class="panel__texto">Todavía no hay cobros este mes en este consultorio.</p>
+            ) : (
+              <div class="tabla-scroll">
+                <table class="tabla">
+                  <tbody>
+                    {pagos.map((p) => (
+                      <tr>
+                        <td class="tabla__nowrap">{fechaCorta(p.pagado_el)}</td>
+                        <td>
+                          {p.pacientes?.nombre ?? 'Paciente'}
+                          <span class="tabla__sec">{p.concepto}</span>
+                        </td>
+                        <td class="tabla__num">{dinero(p.monto)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+        </section>
+
+        <form class="panel panel--formulario" method="post">
+          <input type="hidden" name="accion" value="renombrar" />
+          <h2 class="panel__titulo">Ajustes</h2>
+          <div class="field">
+            <label for="nombre">Nombre</label>
+            <input id="nombre" name="nombre" type="text" maxlength="80" required value={consultorio.nombre} />
+          </div>
+          <div class="acciones acciones--fin">
+            <button class="btn btn--primary btn--chico" type="submit">Guardar nombre</button>
+          </div>
+        </form>
+
+        <form class="panel panel--formulario" method="post">
+          <input type="hidden" name="accion" value={consultorio.activo ? 'cerrar' : 'abrir'} />
+          <h2 class="panel__titulo">{consultorio.activo ? 'Cerrar consultorio' : 'Reabrir consultorio'}</h2>
+          <p class="panel__texto">
+            Cerrar un consultorio lo quita de las listas nuevas, pero conserva el historial de sus pacientes,
+            citas y pagos.
+          </p>
+          <div class="acciones acciones--fin">
+            <button class="btn btn--ghost btn--chico" type="submit">
+              {consultorio.activo ? 'Cerrar' : 'Reabrir'}
+            </button>
+          </div>
+        </form>
+      </>
+    )
+  }
+</AdminLayout>

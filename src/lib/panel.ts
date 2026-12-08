@@ -5,7 +5,7 @@ import { contarNuevas } from './solicitudes';
 type Cliente = SupabaseClient<Database>;
 
 /** Las secciones del panel. Marca el elemento activo de la navegación. */
-export type SeccionPanel = 'inicio' | 'agenda' | 'pacientes' | 'prospectos' | 'pagos';
+export type SeccionPanel = 'inicio' | 'agenda' | 'pacientes' | 'prospectos' | 'pagos' | 'consultorios';
 
 /**
  * Qué secciones ve cada rol.
@@ -16,7 +16,7 @@ export type SeccionPanel = 'inicio' | 'agenda' | 'pacientes' | 'prospectos' | 'p
  * datos es la de RLS. Si alguna vez discrepan, la que manda es la base.
  */
 export const SECCIONES_POR_ROL: Record<Rol, readonly SeccionPanel[]> = {
-  doctora: ['inicio', 'agenda', 'prospectos', 'pacientes', 'pagos'],
+  doctora: ['inicio', 'agenda', 'prospectos', 'pacientes', 'pagos', 'consultorios'],
   recepcionista: ['inicio', 'agenda', 'prospectos'],
 };
 
