@@ -1,0 +1,57 @@
+---
+/**
+ * Cobro rápido de una mensualidad: el botón «Marcar pagado» abre un modal que
+ * pregunta solo el método y registra el pago por lo que falta de la cuota.
+ *
+ * Se monta una vez por página. Los botones de cada fila llevan `data-cobrar`
+ * con la cuota y los textos del modal; el formulario del modal es el que viaja.
+ * La página que lo use tiene que atender `accion=pagar_cuota` (campos `cuota` y
+ * `metodo`) con `marcarCuotaPagada`.
+ */
+import { ETIQUETA_METODO_PAGO, METODOS_PAGO } from '@/lib/supabase/tipos';
+---
+
+<dialog class="modal" id="modal-cobrar" aria-labelledby="modal-cobrar-titulo">
+  <form method="post" class="modal__caja">
+    <input type="hidden" name="accion" value="pagar_cuota" />
+    <input type="hidden" name="cuota" value="" data-cobrar-cuota />
+    <input type="hidden" name="paciente" value="" data-cobrar-paciente />
+    <h2 class="modal__titulo" id="modal-cobrar-titulo">Marcar como pagada</h2>
+    <p class="modal__texto" id="modal-cobrar-texto"></p>
+    <p class="modal__texto" style="margin: 0; font-weight: 600; color: var(--ink)">¿Cómo pagó?</p>
+    <div class="modal__metodos">
+      {
+        METODOS_PAGO.map((m) => (
+          <button class="btn btn--primary btn--chico" type="submit" name="metodo" value={m}>
+            {ETIQUETA_METODO_PAGO[m]}
+          </button>
+        ))
+      }
+    </div>
+    <div class="acciones acciones--fin">
+      <button class="btn btn--ghost btn--chico" type="button" data-cobrar-cancelar>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const modal = document.getElementById('modal-cobrar');
+    if (!modal) return;
+    const texto = document.getElementById('modal-cobrar-texto');
+    const cuota = modal.querySelector('[data-cobrar-cuota]');
+    const paciente = modal.querySelector('[data-cobrar-paciente]');
+
+    for (const boton of document.querySelectorAll('[data-cobrar]')) {
+      boton.addEventListener('click', () => {
+        cuota.value = boton.dataset.cobrar;
+        paciente.value = boton.dataset.paciente || '';
+        texto.textContent = `${boton.dataset.nombre ? boton.dataset.nombre + ' · ' : ''}Mensualidad ${boton.dataset.numero}: se registrará el pago de ${boton.dataset.monto}, lo que falta de esta cuota.`;
+        modal.showModal();
+      });
+    }
+    modal.querySelector('[data-cobrar-cancelar]').addEventListener('click', () => modal.close());
+    // Un clic en el fondo oscuro también cancela.
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
+  })();
+</script>

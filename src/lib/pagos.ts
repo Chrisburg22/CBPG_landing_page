@@ -176,6 +176,44 @@ export async function registrar(supabase: Cliente, datos: DatosPago): Promise<st
   return data.id;
 }
 
+/**
+ * «Marcar como pagada»: registra el pago que salda lo que falta de una cuota.
+ *
+ * El importe sale de la base (`restante` de la vista) y nunca del formulario: el
+ * botón no tiene que poder cobrar una cifra distinta de la que se debe. Si la
+ * cuota ya está pagada o no es de ese paciente devuelve `null` y no escribe
+ * nada, de modo que un doble clic o una pestaña vieja no duplican el pago.
+ */
+export async function marcarCuotaPagada(
+  supabase: Cliente,
+  datos: {
+    cuotaId: string;
+    metodo: MetodoPago;
+    pacienteId?: string | undefined;
+    consultorioId?: string | null;
+    pagadoEl: string;
+  }
+): Promise<string | null> {
+  let consulta = supabase.from('vista_cuotas').select('*').eq('id', datos.cuotaId);
+  if (datos.pacienteId) consulta = consulta.eq('paciente_id', datos.pacienteId);
+  const { data, error } = await consulta.maybeSingle();
+  if (error) throw new Error(`No se pudo cargar la cuota: ${error.message}`);
+  const cuota = data as CuotaConEstado | null;
+  if (!cuota || cuota.estado === 'pagada' || !(Number(cuota.restante) > 0)) return null;
+
+  return registrar(supabase, {
+    paciente_id: cuota.paciente_id,
+    cuota_id: cuota.id,
+    tipo: 'mensualidad',
+    concepto: `Mensualidad ${cuota.numero}`,
+    monto: Number(cuota.restante),
+    metodo: datos.metodo,
+    pagado_el: datos.pagadoEl,
+    nota: '',
+    consultorio_id: datos.consultorioId ?? null,
+  });
+}
+
 export async function borrar(supabase: Cliente, id: string): Promise<void> {
   const { error } = await supabase.from('pagos').delete().eq('id', id);
   if (error) throw new Error(`No se pudo borrar el pago: ${error.message}`);

@@ -5,10 +5,18 @@ import { aTelefono, aWhatsapp } from '@/lib/contacto-directo';
 import { aWhatsappCobro, registrarRecordatorio, ultimoPorCuota } from '@/lib/cobranza';
 import { porPaciente as citasDelPaciente } from '@/lib/citas';
 import { actualizar, esEstadoPaciente, guardarNotas, obtener } from '@/lib/pacientes';
-import { borrar as borrarPago, cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
+import {
+  borrar as borrarPago,
+  cuotasDe,
+  esMetodoPago,
+  historialDe,
+  marcarCuotaPagada,
+  saldoDe,
+} from '@/lib/pagos';
+import CobroRapido from '@/components/admin/CobroRapido.astro';
 import { asignar, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
 import SelectorConsultorios from '@/components/admin/SelectorConsultorios.astro';
-import { dinero, fechaCorta, haceCuanto, iniciales, saldoLegible } from '@/lib/formato';
+import { dinero, fechaCorta, haceCuanto, hoyEnMexico, iniciales, saldoLegible } from '@/lib/formato';
 import { diaEnMexico, fechaHora } from '@/lib/tiempo';
 import {
   ESTADOS_PACIENTE,
@@ -62,6 +70,21 @@ if (Astro.request.method === 'POST') {
       const pagoId = String(datos.get('pago') ?? '');
       if (pagoId) await borrarPago(supabase, pagoId);
       return Astro.redirect(`${Astro.url.pathname}?guardado=1#pagos`, 303);
+    } else if (accion === 'pagar_cuota') {
+      // «Marcar pagado»: el importe lo calcula la base (lo que falta de la
+      // cuota); desde el formulario solo llegan la cuota y el método.
+      const cuotaId = String(datos.get('cuota') ?? '');
+      const metodo = String(datos.get('metodo') ?? '');
+      if (!cuotaId || !esMetodoPago(metodo)) return Astro.redirect(`${Astro.url.pathname}?error=guardar#mensualidades`, 303);
+      const suyos = await deUnPaciente(supabase, id);
+      await marcarCuotaPagada(supabase, {
+        cuotaId,
+        metodo,
+        pacienteId: id,
+        consultorioId: suyos.length === 1 ? (suyos[0] ?? null) : null,
+        pagadoEl: hoyEnMexico(),
+      });
+      return Astro.redirect(`${Astro.url.pathname}?pago=1#mensualidades`, 303);
     } else if (accion === 'recordatorio') {
       // La aplicación no manda el mensaje: lo manda la doctora desde su
       // teléfono. Lo único que se registra es que lo dio por enviado.
@@ -432,9 +455,19 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                                       </button>
                                     </form>
                                   )}
+                                  <button
+                                    class="btn btn--primary btn--chico"
+                                    type="button"
+                                    data-cobrar={c.id}
+                                    data-paciente={id}
+                                    data-numero={c.numero}
+                                    data-monto={dinero(c.restante)}
+                                  >
+                                    <Icono nombre="hecho" tam={16} /> Marcar pagado
+                                  </button>
                                   {!urgente && c.id === siguienteCuota && (
-                                    <a class="btn--enlace" href={`/admin/pagos/nuevo?cuota=${c.id}`}>
-                                      Registrar
+                                    <a class="btn--enlace" href={`/admin/pagos/nuevo?cuota=${c.id}`} title="Registrar con otro monto">
+                                      Otro monto
                                     </a>
                                   )}
                                 </div>
@@ -472,6 +505,20 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                               <td class="tabla__num">{dinero(c.monto)}</td>
                               <td class="tabla__estado">
                                 <span class={`chip chip--${c.estado}`}>{ETIQUETA_ESTADO_CUOTA[c.estado]}</span>
+                              </td>
+                              <td class="tabla__accion">
+                                {c.estado !== 'pagada' && (
+                                  <button
+                                    class="btn btn--suave btn--chico"
+                                    type="button"
+                                    data-cobrar={c.id}
+                                    data-paciente={id}
+                                    data-numero={c.numero}
+                                    data-monto={dinero(c.restante)}
+                                  >
+                                    <Icono nombre="hecho" tam={16} /> Marcar pagado
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -650,6 +697,8 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
       </>
     )
   }
+
+  <CobroRapido />
 
   <dialog class="modal" id="modal-eliminar" aria-labelledby="modal-eliminar-titulo">
     <form method="dialog" class="modal__caja">
