@@ -215,8 +215,8 @@ Desde **Inicio → Registrar pago** o desde la ficha del paciente.
    hayas escrito de monto o nota.
 2. **¿A qué corresponde?**
    - Una **mensualidad** concreta, si está pagando eso.
-   - **Abono al plan**, si es dinero que no corresponde a una mensualidad.
-   - **Adelanto**, al empezar el tratamiento.
+   - **Abono al pago inicial**, si es dinero que no corresponde a una mensualidad.
+   - **Consulta**, valoración o primera visita.
    - **Cargo suelto**, para un extra (retenedor, radiografía…).
 3. **Monto.** Si elegiste una mensualidad, se llena con lo que falta.
 4. **Método** y **fecha del pago**. La fecha manda: si el dinero entró ayer,
@@ -228,7 +228,7 @@ Desde **Inicio → Registrar pago** o desde la ficha del paciente.
    PDF** si se lo quieres dar al paciente.
 
 > Si el paciente está pagando una mensualidad, elige **esa mensualidad** y no
-> «Abono al plan». El abono baja el saldo, pero no marca la mensualidad como
+> «Abono al pago inicial». El abono baja el saldo, pero no marca la mensualidad como
 > pagada.
 
 ### 8. Corregir un pago equivocado
@@ -280,7 +280,7 @@ cita sigue guardada.
 | **Parcial** | La mensualidad se pagó en parte; el resto se sigue debiendo |
 | **Adelanto** | Pago inicial, antes de las mensualidades |
 | **Cargo suelto** | Cobro extra: retenedor, radiografía, etc. |
-| **Abono al plan** | Dinero que baja el saldo pero no se aplica a una mensualidad concreta |
+| **Abono al pago inicial** | Dinero que baja el saldo pero no se aplica a una mensualidad concreta |
 | **Recibo** | Comprobante interno de un pago, con folio, fecha e importe. No es un CFDI |
 
 **La fecha del pago es la que manda.** Si cobras en octubre algo que entró en
@@ -293,7 +293,7 @@ que falta por cobrar.
 
 1. **Elige al paciente primero** en Registrar pago. Si lo cambias después, se
    borra el monto y la nota que hayas escrito.
-2. **No uses «Abono al plan» para una mensualidad.** Baja el saldo, pero la
+2. **No uses «Abono al pago inicial» para una mensualidad.** Baja el saldo, pero la
    mensualidad sigue apareciendo pendiente.
 3. **Revisa el saldo antes de guardar** si el monto es mayor que lo que falta:
    el saldo puede quedar en negativo.

@@ -64,7 +64,7 @@ export const TIPOS_PAGO = ['mensualidad', 'enganche', 'cargo_suelto'] as const;
 
 export const ETIQUETA_TIPO_PAGO: Record<TipoPago, string> = {
   mensualidad: 'Mensualidad',
-  enganche: 'Adelanto',
+  enganche: 'Consulta',
   cargo_suelto: 'Cargo suelto',
 };
 

@@ -134,7 +134,7 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
   <div class="admin-head">
     <div>
       <h1>Registrar pago</h1>
-      <p>Lo que entró. Se aplica a una mensualidad o queda como adelanto o cargo suelto.</p>
+      <p>Lo que entró. Se aplica a una mensualidad o queda como consulta o cargo suelto.</p>
     </div>
     <a class="btn btn--ghost btn--chico" href="/admin/pagos">
       <Icono nombre="izquierda" tam={16} /> Pagos
@@ -211,13 +211,13 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
               ))}
               <label class="opcion opcion--suelta">
                 <input type="radio" name="aplica" value="mensualidad" checked={aplicaInicial === 'mensualidad'} data-concepto="" />
-                <b>Abono al plan</b>
+                <b>Abono al pago inicial</b>
                 <span class="tabla__sec" style="margin: 0">Sin mensualidad concreta</span>
               </label>
               <label class="opcion opcion--suelta">
                 <input type="radio" name="aplica" value="enganche" data-concepto={ETIQUETA_TIPO_PAGO.enganche} />
                 <b>{ETIQUETA_TIPO_PAGO.enganche}</b>
-                <span class="tabla__sec" style="margin: 0">Pago por adelantado</span>
+                <span class="tabla__sec" style="margin: 0">Valoración o primera visita</span>
               </label>
               <label class="opcion opcion--suelta">
                 <input type="radio" name="aplica" value="cargo_suelto" data-concepto="" />
