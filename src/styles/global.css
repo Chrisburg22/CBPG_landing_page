@@ -103,50 +103,8 @@ button, summary, label[for] { touch-action: manipulation; }
 .section__head--centrado { margin-inline: auto; text-align: center; }
 .section__head--centrado .eyebrow { justify-content: center; }
 
-/* ---------- Buttons ---------- */
-/* Rectos y sin sombra: el peso lo lleva el color, no una burbuja
-   flotante. Se mantiene el mínimo táctil de 48px. */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: var(--text-md);
-  letter-spacing: 0.02em;
-  min-height: var(--control-lg);
-  padding-inline: 22px;
-  border-radius: 2px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color var(--dur-base) var(--ease-in-out),
-    border-color var(--dur-base) var(--ease-in-out),
-    color var(--dur-base) var(--ease-in-out);
-  white-space: nowrap;
-}
-
-.btn--primary {
-  background: var(--ink-deep);
-  color: var(--paper);
-}
-.btn--ghost {
-  background: transparent;
-  color: var(--ink);
-  /* Borde de control: 3.6:1. Con `--line` el botón era casi invisible. */
-  border-color: var(--line-strong);
-}
-.btn--inverso { background: var(--paper); color: var(--ink-deep); }
-.btn--block { width: 100%; }
-.btn[disabled] { opacity: 0.55; cursor: progress; }
-
-@media (hover: hover) and (pointer: fine) {
-  .btn--primary:hover { background: var(--accent-deep); }
-  .btn--ghost:hover { background: var(--ink-deep); border-color: var(--ink-deep); color: var(--paper); }
-  .btn--inverso:hover { background: #fff; }
-}
+/* ---------- Botones ---------- */
+/* Viven en ui.css, con campos, selector y calendario. */
 
 /* ---------- Nav ---------- */
 /* La barra es sticky y ocupa todo el ancho: un `backdrop-filter` aquí obliga al

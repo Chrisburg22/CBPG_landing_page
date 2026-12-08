@@ -1,0 +1,44 @@
+---
+/**
+ * Campo de texto, número, correo, teléfono, etc. Va dentro de <Field>.
+ * Usa `inputmode` y `autocomplete` para que el móvil muestre el teclado
+ * correcto. Para importes, `prefijo="$"` dibuja el signo pegado al campo.
+ */
+interface Props {
+  id: string;
+  name?: string;
+  type?: 'text' | 'email' | 'tel' | 'number' | 'search' | 'url' | 'password';
+  value?: string | number;
+  placeholder?: string;
+  requerido?: boolean;
+  disabled?: boolean;
+  soloLectura?: boolean;
+  invalido?: boolean;
+  prefijo?: string;
+  sufijo?: string;
+  class?: string;
+  [atributo: string]: unknown;
+}
+const {
+  id, name = id, type = 'text', value, placeholder, requerido = false, disabled = false,
+  soloLectura = false, invalido = false, prefijo, sufijo, class: extra, ...resto
+} = Astro.props;
+const control: Record<string, unknown> = {
+  id, name, type, value, placeholder,
+  required: requerido, disabled, readonly: soloLectura,
+  'aria-invalid': invalido ? 'true' : undefined,
+  'aria-describedby': `${id}-ayuda ${id}-error`,
+  class: extra,
+  ...resto,
+};
+---
+
+{prefijo || sufijo ? (
+  <div class="field__caja">
+    {prefijo && <span class="field__pre" aria-hidden="true">{prefijo}</span>}
+    <input {...control} />
+    {sufijo && <span class="field__suf" aria-hidden="true">{sufijo}</span>}
+  </div>
+) : (
+  <input {...control} />
+)}

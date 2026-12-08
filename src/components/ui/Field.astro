@@ -1,0 +1,33 @@
+---
+/**
+ * Marco de un campo: etiqueta visible, control, ayuda y error.
+ *
+ * El control va en el slot y debe llevar el mismo `id`. Si hay `error`, el
+ * campo se marca (`invalid`), el mensaje se anuncia (`role="alert"`) y dice
+ * qué hacer, no solo que algo falló.
+ *
+ * `ayuda` es texto permanente bajo el control; el placeholder nunca sustituye
+ * a la etiqueta.
+ */
+interface Props {
+  id: string;
+  etiqueta: string;
+  requerido?: boolean;
+  ayuda?: string;
+  error?: string;
+  /** Oculta la etiqueta a la vista pero la deja para lectores de pantalla. */
+  etiquetaOculta?: boolean;
+  class?: string;
+}
+const { id, etiqueta, requerido = false, ayuda, error, etiquetaOculta = false, class: extra } = Astro.props;
+const clases = ['field', error && 'invalid', extra].filter(Boolean).join(' ');
+---
+
+<div class={clases}>
+  <label for={id} class={etiquetaOculta ? 'visualmente-oculto' : undefined}>
+    {etiqueta}{requerido && <span class="field__req" aria-hidden="true"> *</span>}
+  </label>
+  <slot />
+  {ayuda && <span class="field__ayuda" id={`${id}-ayuda`}>{ayuda}</span>}
+  <p class="err" id={`${id}-error`} role="alert">{error}</p>
+</div>

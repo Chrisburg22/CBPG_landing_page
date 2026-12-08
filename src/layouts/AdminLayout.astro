@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import '@/styles/ui.css';
 import '@/styles/admin.css';
 import NavPanel from '@/components/admin/NavPanel.astro';
 import { contarNuevasParaNavegacion, type SeccionPanel } from '@/lib/panel';
@@ -229,6 +230,10 @@ const sinAtender =
             .catch((e) => console.warn('[panel] no se pudo registrar el worker:', e));
         });
       }
+    </script>
+    <!-- Selector y calendario propios (src/scripts/ui) -->
+    <script>
+      import '@/scripts/ui';
     </script>
   </body>
 </html>
