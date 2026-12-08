@@ -65,6 +65,18 @@ export function dinero(valor: string | number | null | undefined): string {
   return PESOS.format(numero);
 }
 
+/**
+ * Saldo de un plan (`costo_total − pagado`). Si el paciente ha pagado más de lo
+ * que cuesta el plan el número sale negativo, y «-$759.00» sin contexto parece
+ * una deuda: se enseña como «$759.00 a favor».
+ */
+export function saldoLegible(valor: string | number | null | undefined): string {
+  const texto = dinero(valor);
+  if (texto === '—') return texto;
+  const numero = Number(valor);
+  return numero < 0 ? `${dinero(Math.abs(numero))} a favor` : texto;
+}
+
 /** Versión compacta para las métricas del resumen: $68,400 en vez de $68,400.00. */
 export function dineroCorto(valor: string | number | null | undefined): string {
   if (valor === null || valor === undefined || valor === '') return '—';

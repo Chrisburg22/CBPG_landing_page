@@ -154,7 +154,7 @@ const autorizado = calendarios.length > 0 || !!estado.cuenta;
                 <span class="chip chip--terminado">Conectado</span>
                 <span>
                   {estado.calendarioNombre || estado.calendarioId}
-                  {estado.cuenta && ` · ${estado.cuenta}`}
+                  {estado.cuenta && estado.cuenta !== (estado.calendarioNombre || estado.calendarioId) && ` · ${estado.cuenta}`}
                 </span>
               </p>
             ) : autorizado ? (
@@ -262,11 +262,4 @@ const autorizado = calendarios.length > 0 || !!estado.cuenta;
     )
   }
 
-  <script is:inline>
-    for (const form of document.querySelectorAll('[data-confirmar]')) {
-      form.addEventListener('submit', (e) => {
-        if (!confirm(form.dataset.confirmar)) e.preventDefault();
-      });
-    }
-  </script>
 </AdminLayout>
