@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: b1746834d0a9
-actualizado: 2026-12-07
+hash: 8726c2460db8
+actualizado: 2026-12-08
 tags:
   - proyecto
   - generado
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **251 archivos** en las carpetas del proyecto.
+- **252 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -28,7 +28,7 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `e2e/` | 24 |
 | `public/` | 11 |
 | `scripts/` | 8 |
-| `src/` | 121 |
+| `src/` | 122 |
 | `supabase/` | 11 |
 
 Archivos sueltos en la raíz:
@@ -44,14 +44,14 @@ Archivos sueltos en la raíz:
 | `src/config/` | 3 |
 | `src/layouts/` | 3 |
 | `src/lib/` | 28 |
-| `src/pages/` | 35 |
+| `src/pages/` | 36 |
 | `src/scripts/` | 5 |
 | `src/styles/` | 6 |
 | `src/types/` | 1 |
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (205) · `cobranza.ts` (106) · `consultorios.ts` (155) · `contacto-directo.ts` (112) · `expediente.ts` (191) · `formato.ts` (145) · `historia-clinica.ts` (266) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (330) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (223) · `cobranza.ts` (106) · `consultorios.ts` (221) · `contacto-directo.ts` (112) · `expediente.ts` (191) · `formato.ts` (145) · `historia-clinica.ts` (266) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (332) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 
@@ -67,7 +67,7 @@ Archivos sueltos en la raíz:
 
 ## `src/components/admin/` — panel
 
-`AvisoContactado.astro` (88) · `CampoConsultorio.astro` (77) · `CamposPaciente.astro` (93) · `CobroRapido.astro` (57) · `FirmaCanvas.astro` (107) · `Icono.astro` (51) · `NavPanel.astro` (104) · `Paginacion.astro` (85) · `Recibo.astro` (110) · `SelectorConsultorios.astro` (51)
+`AvisoContactado.astro` (88) · `CampoConsultorio.astro` (77) · `CamposPaciente.astro` (93) · `CobroRapido.astro` (57) · `FirmaCanvas.astro` (107) · `Icono.astro` (51) · `NavPanel.astro` (111) · `Paginacion.astro` (85) · `Recibo.astro` (110) · `SelectorConsultorios.astro` (51)
 
 ## `scripts/`
 

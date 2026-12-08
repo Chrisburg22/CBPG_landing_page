@@ -153,3 +153,69 @@ export async function asignarSinFallar(
     return false;
   }
 }
+
+/** Lo que se cuenta de cada consultorio en el módulo. */
+export interface ResumenConsultorio {
+  pacientes: number;
+  /** Citas programadas o confirmadas de ahora en adelante. */
+  citasProximas: number;
+  /** Cobrado en el periodo, en pesos. */
+  cobrado: number;
+}
+
+/**
+ * Pacientes, citas próximas y cobrado del periodo de TODOS los consultorios en
+ * tres consultas, en vez de tres por tarjeta. El volumen de un consultorio
+ * cabe de sobra en un `limit`; si algún día no, esto es lo primero que migra a
+ * una vista SQL.
+ *
+ * `desde` y `hasta` son días 'AAAA-MM-DD' (`pagos.pagado_el` es `date`).
+ */
+export async function resumenes(
+  supabase: Cliente,
+  periodo: { desde: string; hasta: string }
+): Promise<Map<string, ResumenConsultorio>> {
+  const [vinculos, citas, pagos] = await Promise.all([
+    supabase.from('paciente_consultorios').select('consultorio_id').limit(5000),
+    supabase
+      .from('citas')
+      .select('consultorio_id')
+      .not('consultorio_id', 'is', null)
+      .in('estado', ['programada', 'confirmada'])
+      .gte('inicia_en', new Date().toISOString())
+      .limit(5000),
+    supabase
+      .from('pagos')
+      .select('consultorio_id, monto')
+      .not('consultorio_id', 'is', null)
+      .gte('pagado_el', periodo.desde)
+      .lte('pagado_el', periodo.hasta)
+      .limit(5000),
+  ]);
+  for (const { error } of [vinculos, citas, pagos]) {
+    if (error) throw new Error(`No se pudo resumir los consultorios: ${error.message}`);
+  }
+
+  const mapa = new Map<string, ResumenConsultorio>();
+  const de = (id: string) => {
+    let r = mapa.get(id);
+    if (!r) mapa.set(id, (r = { pacientes: 0, citasProximas: 0, cobrado: 0 }));
+    return r;
+  };
+  for (const f of vinculos.data ?? []) de(f.consultorio_id).pacientes += 1;
+  for (const f of citas.data ?? []) if (f.consultorio_id) de(f.consultorio_id).citasProximas += 1;
+  // Centavos enteros: sumar flotantes de dinero acumula error.
+  const centavos = new Map<string, number>();
+  for (const f of pagos.data ?? []) {
+    if (!f.consultorio_id) continue;
+    centavos.set(f.consultorio_id, (centavos.get(f.consultorio_id) ?? 0) + Math.round(Number(f.monto) * 100));
+  }
+  for (const [id, c] of centavos) de(id).cobrado = c / 100;
+  return mapa;
+}
+
+export async function obtener(supabase: Cliente, id: string): Promise<Consultorio | null> {
+  const { data, error } = await supabase.from('consultorios').select('*').eq('id', id).maybeSingle();
+  if (error) throw new Error(`No se pudo cargar el consultorio: ${error.message}`);
+  return (data ?? null) as Consultorio | null;
+}

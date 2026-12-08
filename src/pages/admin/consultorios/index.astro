@@ -1,14 +1,9 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Icono from '@/components/admin/Icono.astro';
-import {
-  cambiarActivo,
-  crear,
-  esIdConsultorio,
-  limpiarNombre,
-  listar,
-  renombrar,
-} from '@/lib/consultorios';
+import { crear, limpiarNombre, listar, resumenes, type ResumenConsultorio } from '@/lib/consultorios';
+import { dineroCorto, hoyEnMexico } from '@/lib/formato';
+import { limitesDelMes } from '@/lib/pagos';
 import type { Consultorio } from '@/lib/supabase/tipos';
 
 // Solo la doctora (prefijo /admin/consultorios en SOLO_DOCTORA) y RLS lo repite.
@@ -19,24 +14,11 @@ const supabase = Astro.locals.supabase;
 // POST → redirect 303 → GET, como el resto del panel.
 if (Astro.request.method === 'POST') {
   const datos = await Astro.request.formData();
-  const accion = String(datos.get('accion') ?? '');
-  const id = String(datos.get('id') ?? '');
   const nombre = limpiarNombre(String(datos.get('nombre') ?? ''));
-
+  if (!nombre) return Astro.redirect('/admin/consultorios?error=nombre', 303);
   try {
-    if (accion === 'crear') {
-      if (!nombre) return Astro.redirect('/admin/consultorios?error=nombre', 303);
-      await crear(supabase, nombre);
-      return Astro.redirect('/admin/consultorios?creado=1', 303);
-    }
-    if (!esIdConsultorio(id)) return Astro.redirect('/admin/consultorios?error=guardar', 303);
-    if (accion === 'renombrar') {
-      if (!nombre) return Astro.redirect('/admin/consultorios?error=nombre', 303);
-      await renombrar(supabase, id, nombre);
-    } else if (accion === 'cerrar' || accion === 'abrir') {
-      await cambiarActivo(supabase, id, accion === 'abrir');
-    }
-    return Astro.redirect('/admin/consultorios?guardado=1', 303);
+    await crear(supabase, nombre);
+    return Astro.redirect('/admin/consultorios?creado=1', 303);
   } catch (e) {
     const mensaje = e instanceof Error ? e.message : 'desconocido';
     console.error('[admin] consultorios:', mensaje);
@@ -47,10 +29,15 @@ if (Astro.request.method === 'POST') {
   }
 }
 
+const hoy = hoyEnMexico();
+const nombreMes = new Date(`${hoy.slice(0, 7)}-15T12:00:00`).toLocaleDateString('es-MX', { month: 'long' });
+
 let consultorios: Consultorio[] = [];
+let resumen = new Map<string, ResumenConsultorio>();
 let fallo: string | null = null;
 try {
   consultorios = await listar(supabase);
+  resumen = await resumenes(supabase, limitesDelMes(hoy));
 } catch (e) {
   console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
   fallo = 'No pudimos cargar los consultorios. Vuelve a intentarlo en un momento.';
@@ -63,15 +50,22 @@ const MENSAJES: Record<string, string> = {
   repetido: 'Ya existe un consultorio con ese nombre.',
   guardar: 'No se pudo guardar. Inténtalo otra vez.',
 };
+const activos = consultorios.filter((c) => c.activo);
+const cerrados = consultorios.filter((c) => !c.activo);
 ---
 
-<AdminLayout title="Consultorios" seccion="pacientes">
+<AdminLayout title="Consultorio" seccion="consultorios">
   <div class="admin-head">
     <div>
-      <h1>Consultorios</h1>
-      <p>Los lugares donde atiendes. Se asignan a cada paciente, cita y pago.</p>
+      <h1>Consultorio</h1>
+      <p>
+        {
+          fallo
+            ? 'Sin datos'
+            : `${activos.length} ${activos.length === 1 ? 'consultorio activo' : 'consultorios activos'} · cada uno con sus pacientes, citas y cobros`
+        }
+      </p>
     </div>
-    <a class="btn btn--ghost btn--chico" href="/admin/pacientes">← Pacientes</a>
   </div>
 
   {fallo && <p class="aviso aviso--error" role="alert">{fallo}</p>}
@@ -84,16 +78,63 @@ const MENSAJES: Record<string, string> = {
     )
   }
   {
-    (params.get('creado') === '1' || params.get('guardado') === '1') && (
+    params.get('creado') === '1' && (
       <p class="aviso aviso--ok" role="status">
         <Icono nombre="hecho" />
-        <span class="aviso__texto">Guardado.</span>
+        <span class="aviso__texto">Consultorio agregado.</span>
       </p>
     )
   }
 
+  {
+    consultorios.length === 0 && !fallo ? (
+      <div class="panel vacio">
+        <strong>Todavía no hay consultorios</strong>
+        <p>Agrega el primero abajo; después podrás asignarlo a pacientes, citas y pagos.</p>
+      </div>
+    ) : (
+      <>
+        <div class="consultorios-rejilla">
+          {activos.map((c) => {
+            const r = resumen.get(c.id);
+            return (
+              <a class="panel consultorio-tarjeta" href={`/admin/consultorios/${c.id}`}>
+                <h2 class="panel__titulo">{c.nombre}</h2>
+                <div class="kpis">
+                  <div class="kpi">
+                    <span class="kpi__v">{r?.pacientes ?? 0}</span>
+                    <span class="kpi__d">{(r?.pacientes ?? 0) === 1 ? 'paciente' : 'pacientes'}</span>
+                  </div>
+                  <div class="kpi">
+                    <span class="kpi__v">{r?.citasProximas ?? 0}</span>
+                    <span class="kpi__d">{(r?.citasProximas ?? 0) === 1 ? 'cita próxima' : 'citas próximas'}</span>
+                  </div>
+                  <div class="kpi">
+                    <span class="kpi__v">{dineroCorto(r?.cobrado ?? 0)}</span>
+                    <span class="kpi__d">cobrado en {nombreMes}</span>
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+
+        {
+          cerrados.length > 0 && (
+            <section class="panel" aria-label="Consultorios cerrados">
+              {cerrados.map((c) => (
+                <p class="panel__texto">
+                  <a href={`/admin/consultorios/${c.id}`}>{c.nombre}</a>
+                </p>
+              ))}
+            </section>
+          )
+        }
+      </>
+    )
+  }
+
   <form class="panel panel--formulario" method="post">
-    <input type="hidden" name="accion" value="crear" />
     <h2 class="panel__titulo">Agregar consultorio</h2>
     <div class="field">
       <label for="nuevo-nombre">Nombre</label>
@@ -103,42 +144,32 @@ const MENSAJES: Record<string, string> = {
       <button class="btn btn--primary btn--chico" type="submit">Agregar</button>
     </div>
   </form>
-
-  <section class="panel" aria-labelledby="titulo-lista">
-    <h2 class="panel__titulo" id="titulo-lista">
-      Tus consultorios <small>{consultorios.length}</small>
-    </h2>
-    {
-      consultorios.length === 0 && !fallo ? (
-        <p class="panel__texto">Todavía no hay ninguno. Agrega el primero arriba.</p>
-      ) : (
-        consultorios.map((c) => (
-          <div style="display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line)">
-            <form method="post" style="display: flex; gap: 8px; align-items: end; flex: 1 1 260px">
-              <input type="hidden" name="accion" value="renombrar" />
-              <input type="hidden" name="id" value={c.id} />
-              <div class="field" style="flex: 1">
-                <label for={`n-${c.id}`}>
-                  Nombre {!c.activo && <small>(cerrado)</small>}
-                </label>
-                <input id={`n-${c.id}`} name="nombre" type="text" maxlength="80" required value={c.nombre} />
-              </div>
-              <button class="btn btn--ghost btn--chico" type="submit">Guardar</button>
-            </form>
-            <form method="post">
-              <input type="hidden" name="accion" value={c.activo ? 'cerrar' : 'abrir'} />
-              <input type="hidden" name="id" value={c.id} />
-              <button class="btn btn--ghost btn--chico" type="submit">
-                {c.activo ? 'Cerrar' : 'Reabrir'}
-              </button>
-            </form>
-          </div>
-        ))
-      )
-    }
-    <p class="panel__texto" style="margin-top: 12px">
-      Cerrar un consultorio lo quita de las listas nuevas, pero conserva el historial de
-      sus pacientes, citas y pagos.
-    </p>
-  </section>
 </AdminLayout>
+
+<style>
+  .consultorios-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .consultorio-tarjeta {
+    display: block;
+    margin: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .consultorio-tarjeta .kpi {
+    padding-inline: 14px;
+  }
+  .consultorio-tarjeta .kpi:first-child {
+    padding-left: 0;
+  }
+  .consultorio-tarjeta .kpi__v {
+    font-size: 24px;
+  }
+  .consultorio-tarjeta:hover,
+  .consultorio-tarjeta:focus-visible {
+    border-color: var(--teal-600, currentColor);
+  }
+</style>

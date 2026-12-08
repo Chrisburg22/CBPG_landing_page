@@ -266,6 +266,7 @@ export interface FiltroPagos {
   hasta?: string | undefined;
   tipo?: TipoPago | undefined;
   pacienteId?: string | undefined;
+  consultorioId?: string | undefined;
 }
 
 export type MovimientoPago = Pago & { pacientes: { nombre: string } | null };
@@ -291,6 +292,7 @@ export async function listarMovimientos(
   if (filtro.hasta) consulta = consulta.lte('pagado_el', filtro.hasta);
   if (filtro.tipo) consulta = consulta.eq('tipo', filtro.tipo);
   if (filtro.pacienteId) consulta = consulta.eq('paciente_id', filtro.pacienteId);
+  if (filtro.consultorioId) consulta = consulta.eq('consultorio_id', filtro.consultorioId);
 
   const { data, error } = await consulta;
   if (error) throw new Error(`No se pudieron cargar los pagos: ${error.message}`);
