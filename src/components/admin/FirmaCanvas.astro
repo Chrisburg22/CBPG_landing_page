@@ -1,0 +1,107 @@
+---
+/**
+ * Lienzo para firmar con el dedo o el ratón.
+ *
+ * Vuelca la firma como PNG en data-URL a un `<input type="hidden">` al soltar el
+ * trazo. El servidor la vuelve a validar (`firmaValida`): esto es comodidad, no
+ * seguridad. La firma es dato sensible: no se loguea.
+ */
+interface Props {
+  /** `name` del input oculto que viaja en el formulario. */
+  nombre?: string;
+  etiqueta?: string;
+  /** Si es true, el formulario no se envía con el lienzo vacío. */
+  obligatoria?: boolean;
+}
+
+const { nombre = 'firma', etiqueta = 'Firma', obligatoria = true } = Astro.props;
+---
+
+<div class="firma" data-firma data-obligatoria={obligatoria ? 'si' : 'no'}>
+  <span class="firma__etiqueta" id={`firma-${nombre}-etiqueta`}>{etiqueta}</span>
+  <canvas
+    class="firma__lienzo"
+    width="720"
+    height="240"
+    role="img"
+    aria-labelledby={`firma-${nombre}-etiqueta`}
+  ></canvas>
+  <input type="hidden" name={nombre} value="" />
+  <div class="firma__pie">
+    <span class="firma__ayuda">Firma dentro del recuadro.</span>
+    <button type="button" class="btn btn--ghost btn--chico" data-firma-borrar>Borrar firma</button>
+  </div>
+  <p class="aviso aviso--error" role="alert" data-firma-error hidden>
+    Falta la firma. Dibújala en el recuadro antes de guardar.
+  </p>
+</div>
+
+<script is:inline>
+  (() => {
+    if (window.__firmasListas) return;
+    window.__firmasListas = true;
+
+    for (const caja of document.querySelectorAll('[data-firma]')) {
+      const lienzo = caja.querySelector('canvas');
+      const campo = caja.querySelector('input[type="hidden"]');
+      const error = caja.querySelector('[data-firma-error]');
+      const ctx = lienzo.getContext('2d');
+      let dibujando = false;
+      let hayTrazo = false;
+
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#111';
+
+      const punto = (e) => {
+        const r = lienzo.getBoundingClientRect();
+        return [
+          ((e.clientX - r.left) / r.width) * lienzo.width,
+          ((e.clientY - r.top) / r.height) * lienzo.height,
+        ];
+      };
+
+      lienzo.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        lienzo.setPointerCapture(e.pointerId);
+        dibujando = true;
+        const [x, y] = punto(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        // Un toque sin movimiento también deja un punto.
+        ctx.lineTo(x + 0.01, y + 0.01);
+        ctx.stroke();
+        hayTrazo = true;
+      });
+      lienzo.addEventListener('pointermove', (e) => {
+        if (!dibujando) return;
+        const [x, y] = punto(e);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      });
+      const terminar = () => {
+        if (!dibujando) return;
+        dibujando = false;
+        campo.value = hayTrazo ? lienzo.toDataURL('image/png') : '';
+        if (hayTrazo) error.hidden = true;
+      };
+      lienzo.addEventListener('pointerup', terminar);
+      lienzo.addEventListener('pointercancel', terminar);
+
+      caja.querySelector('[data-firma-borrar]').addEventListener('click', () => {
+        ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+        hayTrazo = false;
+        campo.value = '';
+      });
+
+      campo.form?.addEventListener('submit', (e) => {
+        if (caja.dataset.obligatoria === 'si' && !campo.value) {
+          e.preventDefault();
+          error.hidden = false;
+          lienzo.scrollIntoView({ block: 'center' });
+        }
+      });
+    }
+  })();
+</script>

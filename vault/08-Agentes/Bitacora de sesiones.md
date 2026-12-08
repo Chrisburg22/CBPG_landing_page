@@ -36,6 +36,15 @@ historial completo.
 - **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. No se corrieron E2E ni se probó en navegador con sesión.
 - **Pendiente**: 30 de 34 pagos y 6 de 7 pacientes siguen sin consultorio; asignarlos a mano. Probar con la doctora y con recepción.
 
+## 2026-12-07 — Expediente clínico del paciente
+
+- **Objetivo**: capturar por paciente la historia clínica, el consentimiento informado (con firma en pantalla), las indicaciones y las notas de evolución que la doctora llevaba en Word.
+- **Cambios**: migración `0010_expediente_clinico.sql` (`historias_clinicas`, `consentimientos`, `notas_evolucion`, solo doctora, ON DELETE CASCADE); `src/lib/historia-clinica.ts` (esquema declarativo de los campos) y `src/lib/expediente.ts`; textos en `src/config/consentimiento.ts` e `indicaciones.ts`; `FirmaCanvas.astro`; páginas `pacientes/[id]/{historia,consentimiento,evolucion}` y `imprimir/[doc]`; sección «Expediente clínico» en la ficha; `e2e/expediente.spec.ts`.
+- **Decisión**: la historia vive en un `jsonb` validado por el esquema (se lee y escribe entera). El consentimiento es evidencia: solo insert, guarda la `version_texto` firmada; si cambia la redacción, subir `VERSION_CONSENTIMIENTO`. Indicaciones son texto fijo, sin tabla. Los bloques repetidos del Word (facial, tejidos blandos, hábitos, sonrisa) se capturan una vez.
+- **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. `e2e/expediente.spec.ts` NO se ha corrido: necesita la migración aplicada.
+- **Pendiente**: aplicar `0010` a producción a mano; correr `pnpm test`; la doctora debe dictar el catálogo de tipo de sonrisa, línea de sonrisa y forma de dientes (hoy texto libre con una sugerencia); confirmar que «C.D.E.O.» + nombre en la firma es lo que quiere.
+
+
 ## 2026-12-07 — Biblioteca de componentes propia (botones, campos, selector, calendario)
 
 - **Objetivo**: que todos los botones, inputs, selects y fechas sean piezas propias de la app, con un catálogo tipo Storybook.

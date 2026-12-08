@@ -1458,6 +1458,43 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
 .modal .btn--eliminar { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
 .modal .btn--eliminar:hover { background: #983a26; }
 
+/* ------------------------------------------------- Expediente clínico */
+
+.firma { display: flex; flex-direction: column; gap: 8px; }
+.firma__etiqueta { font-weight: 600; font-size: 14px; }
+.firma__lienzo {
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 3 / 1;
+  background: #fff;
+  border: 1.5px dashed var(--teal-200);
+  border-radius: var(--radius-md, 12px);
+  /* Sin esto el dedo hace scroll en vez de dibujar. */
+  touch-action: none;
+  cursor: crosshair;
+}
+.firma__pie { display: flex; gap: 12px; align-items: center; justify-content: space-between; max-width: 560px; }
+.firma__ayuda { font-size: 12.5px; color: var(--ink-soft); }
+
+.exp-seccion { margin-bottom: 22px; }
+.exp-seccion > h2 {
+  font-size: 17px;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.exp-estado { display: flex; flex-direction: column; gap: 14px; }
+.exp-estado__fila { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.exp-estado__fila > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.exp-estado__sub { font-size: 13px; color: var(--ink-soft); }
+
+.nota-evolucion { border-top: 1px solid var(--line); padding: 14px 0; }
+.nota-evolucion:first-child { border-top: 0; }
+.nota-evolucion h3 { font-size: 15px; margin: 0 0 6px; }
+.nota-evolucion dl { margin: 0; display: grid; gap: 6px; }
+.nota-evolucion dt { font-size: 12.5px; color: var(--ink-soft); }
+.nota-evolucion dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* ---------- Paginación al pie de una tabla ---------- */
 .paginacion {
   display: flex; align-items: center; justify-content: space-between;
