@@ -51,7 +51,6 @@ const MENSAJES: Record<string, string> = {
   guardar: 'No se pudo guardar. Inténtalo otra vez.',
 };
 const activos = consultorios.filter((c) => c.activo);
-const cerrados = consultorios.filter((c) => !c.activo);
 ---
 
 <AdminLayout title="Consultorio" seccion="consultorios">
@@ -95,7 +94,7 @@ const cerrados = consultorios.filter((c) => !c.activo);
     ) : (
       <>
         <div class="consultorios-rejilla">
-          {activos.map((c) => {
+          {consultorios.map((c) => {
             const r = resumen.get(c.id);
             return (
               <a class="panel consultorio-tarjeta" href={`/admin/consultorios/${c.id}`}>
@@ -119,17 +118,6 @@ const cerrados = consultorios.filter((c) => !c.activo);
           })}
         </div>
 
-        {
-          cerrados.length > 0 && (
-            <section class="panel" aria-label="Consultorios cerrados">
-              {cerrados.map((c) => (
-                <p class="panel__texto">
-                  <a href={`/admin/consultorios/${c.id}`}>{c.nombre}</a>
-                </p>
-              ))}
-            </section>
-          )
-        }
       </>
     )
   }
