@@ -64,7 +64,7 @@ export const TIPOS_PAGO = ['mensualidad', 'enganche', 'cargo_suelto'] as const;
 
 export const ETIQUETA_TIPO_PAGO: Record<TipoPago, string> = {
   mensualidad: 'Mensualidad',
-  enganche: 'Enganche',
+  enganche: 'Adelanto',
   cargo_suelto: 'Cargo suelto',
 };
 
@@ -131,13 +131,14 @@ export const ETIQUETA_ACCION: Record<TipoAccion, string> = {
   nota: 'Nota',
 };
 
-export type TipoCita = 'valoracion' | 'control';
+export type TipoCita = 'valoracion' | 'control' | 'extraoficial';
 
-export const TIPOS_CITA = ['valoracion', 'control'] as const;
+export const TIPOS_CITA = ['valoracion', 'control', 'extraoficial'] as const;
 
 export const ETIQUETA_TIPO_CITA: Record<TipoCita, string> = {
   valoracion: 'Valoración',
   control: 'Control',
+  extraoficial: 'Extraoficial',
 };
 
 export type EstadoCita = 'programada' | 'confirmada' | 'atendida' | 'cancelada' | 'no_asistio';

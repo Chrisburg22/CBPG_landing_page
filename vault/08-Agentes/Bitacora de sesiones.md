@@ -27,6 +27,14 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+
+## 2026-12-07 — Ajustes pedidos por la doctora tras usar el panel
+
+- **Objetivo**: aplicar cinco correcciones de uso real en iPad.
+- **Cambios**: «Enganche» se muestra como «Adelanto» (solo etiqueta; el valor en BD sigue siendo `enganche`); el recibo ofrece «Enviar por WhatsApp» (`aWhatsappRecibo` en `contacto-directo.ts`) y deja «Imprimir» como secundario; nuevo tipo de cita `extraoficial` (migración `0008`); «Nombre de quien viene» pasa a «Nombre del paciente»; el sábado trabaja de 9 a 19 (`horario.ts`, `site.ts`).
+- **Decisión**: el horario público de la landing también cambió a «Lun a Sáb · 9:00 – 19:00» para no contradecir la agenda; confirmar con la doctora.
+- **Pendiente**: aplicar `0008_citas_tipo_extraoficial.sql` al remoto ANTES de desplegar, o crear una cita extraoficial fallará.
+
 ## 2026-11-04 — Rediseño editorial de la landing y movimiento
 
 - **Objetivo**: que la landing se sienta como un consultorio de autor y no como

@@ -72,7 +72,7 @@ if (Astro.request.method === 'POST') {
   telefonoSugerido = telefono;
   enviado = { cuando, duracion: String(datos.get('duracion_min') ?? ''), tipo, nota };
 
-  if (!nombre) error = 'Falta el nombre de quien viene.';
+  if (!nombre) error = 'Falta el nombre del paciente.';
   else if (!iniciaEn) error = 'Falta la fecha y la hora.';
   else if (!duracion) error = 'La duración tiene que ir entre 5 y 480 minutos.';
   else if (!esTipoCita(tipo)) error = 'Ese tipo de cita no existe.';
@@ -210,7 +210,7 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
         }
         <div class="campos-2">
           <div class="field">
-            <label for="nombre">Nombre de quien viene</label>
+            <label for="nombre">Nombre del paciente</label>
             <input id="nombre" name="nombre" required maxlength="120" autocomplete="off" value={nombreSugerido} />
           </div>
           <div class="field">

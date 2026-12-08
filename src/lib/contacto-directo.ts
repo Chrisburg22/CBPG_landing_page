@@ -75,3 +75,38 @@ export function aWhatsappCita(telefono: string, nombre: string, cuando: string):
 export function aTelefono(telefono: string): string {
   return `tel:+${aE164(telefono)}`;
 }
+
+/**
+ * Mensaje con el resumen de un recibo de pago.
+ *
+ * Lleva folio, importe, concepto y fecha: lo que el paciente necesita para
+ * reconocer el pago. No nombra el tratamiento (viaja dentro de una URL).
+ * El PDF no se adjunta: wa.me solo admite texto.
+ */
+export function mensajeRecibo(datos: {
+  nombre: string;
+  folio: string;
+  monto: string;
+  concepto: string;
+  fecha: string;
+}): string {
+  const primerNombre = datos.nombre.trim().split(/\s+/)[0] ?? '';
+  const saludo = primerNombre ? `Hola ${primerNombre}` : 'Hola';
+  return (
+    `${saludo}, le comparto su recibo de pago del consultorio de la Dra. ${doctor.name}.\n\n` +
+    `Folio: ${datos.folio}\n` +
+    `Fecha: ${datos.fecha}\n` +
+    `Concepto: ${datos.concepto}\n` +
+    `Importe: ${datos.monto}\n\n` +
+    `¡Gracias!`
+  );
+}
+
+/** Sin teléfono guardado, `wa.me/?text=` deja elegir el contacto en WhatsApp. */
+export function aWhatsappRecibo(
+  telefono: string,
+  datos: Parameters<typeof mensajeRecibo>[0]
+): string {
+  const destino = telefono.replace(/\D/g, '') ? aE164(telefono) : '';
+  return `https://wa.me/${destino}?text=${encodeURIComponent(mensajeRecibo(datos))}`;
+}

@@ -24,6 +24,12 @@
   gap: 12px;
 }
 
+.recibo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .recibo-hoja {
   max-width: 760px;
   margin: 0 auto;

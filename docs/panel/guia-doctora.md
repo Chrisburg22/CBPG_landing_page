@@ -178,7 +178,7 @@ El prospecto queda en **Terminado** y su seguimiento se cierra.
 2. Llena:
    - **Tratamiento**
    - **Costo total**
-   - **Enganche** (si no hubo, cero)
+   - **Adelanto** (si no hubo, cero)
    - **Mensualidades** (cuántas son; cero si es precio cerrado)
    - **Día de corte** (1 a 28)
    - **Inicio**
@@ -216,7 +216,7 @@ Desde **Inicio → Registrar pago** o desde la ficha del paciente.
 2. **¿A qué corresponde?**
    - Una **mensualidad** concreta, si está pagando eso.
    - **Abono al plan**, si es dinero que no corresponde a una mensualidad.
-   - **Enganche**, al empezar el tratamiento.
+   - **Adelanto**, al empezar el tratamiento.
    - **Cargo suelto**, para un extra (retenedor, radiografía…).
 3. **Monto.** Si elegiste una mensualidad, se llena con lo que falta.
 4. **Método** y **fecha del pago**. La fecha manda: si el dinero entró ayer,
@@ -278,7 +278,7 @@ cita sigue guardada.
 | **Vencido** | Mensualidad pasada que no se ha pagado completa |
 | **Saldo** | Lo que falta del tratamiento: costo total − pagado |
 | **Parcial** | La mensualidad se pagó en parte; el resto se sigue debiendo |
-| **Enganche** | Pago inicial, antes de las mensualidades |
+| **Adelanto** | Pago inicial, antes de las mensualidades |
 | **Cargo suelto** | Cobro extra: retenedor, radiografía, etc. |
 | **Abono al plan** | Dinero que baja el saldo pero no se aplica a una mensualidad concreta |
 | **Recibo** | Comprobante interno de un pago, con folio, fecha e importe. No es un CFDI |

@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 8ae276818a00
-actualizado: 2026-11-04
+hash: c467e4d29520
+actualizado: 2026-12-07
 tags:
   - proyecto
   - generado
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **319 archivos** en las carpetas del proyecto.
+- **218 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -26,11 +26,10 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `design/` | 54 |
 | `docs/` | 21 |
 | `e2e/` | 23 |
-| `presentacion/` | 102 |
 | `public/` | 11 |
 | `scripts/` | 8 |
 | `src/` | 91 |
-| `supabase/` | 8 |
+| `supabase/` | 9 |
 
 Archivos sueltos en la raíz:
 
@@ -52,11 +51,11 @@ Archivos sueltos en la raíz:
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (203) · `cobranza.ts` (106) · `contacto-directo.ts` (77) · `formato.ts` (133) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (316) · `pagos.ts` (290) · `panel.ts` (39) · `roles.ts` (62) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (203) · `cobranza.ts` (106) · `contacto-directo.ts` (112) · `formato.ts` (133) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (316) · `pagos.ts` (290) · `panel.ts` (39) · `roles.ts` (62) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 
-`servicio.ts` (20) · `servidor.ts` (41) · `tipos.ts` (533)
+`servicio.ts` (20) · `servidor.ts` (41) · `tipos.ts` (534)
 
 ## `src/lib/google/` — Calendar
 
@@ -88,7 +87,7 @@ Archivos sueltos en la raíz:
 
 ## `supabase/migrations/`
 
-`0001_solicitudes_estado_terminado.sql` (22) · `0002_pacientes.sql` (79) · `0003_pacientes_sin_trigram.sql` (17) · `0004_planes_cuotas_pagos.sql` (155) · `0005_vistas_y_generar_cuotas.sql` (142) · `0006_roles.sql` (115) · `0007_agenda_y_seguimiento.sql` (246)
+`0001_solicitudes_estado_terminado.sql` (22) · `0002_pacientes.sql` (79) · `0003_pacientes_sin_trigram.sql` (17) · `0004_planes_cuotas_pagos.sql` (155) · `0005_vistas_y_generar_cuotas.sql` (142) · `0006_roles.sql` (115) · `0007_agenda_y_seguimiento.sql` (246) · `0008_citas_tipo_extraoficial.sql` (27)
 
 ## `public/`
 
