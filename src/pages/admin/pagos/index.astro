@@ -402,10 +402,5 @@ function enlace(cambios: Record<string, string | undefined>): string {
       selectorMes.addEventListener('change', (e) => e.target.form.submit());
     }
 
-    for (const form of document.querySelectorAll('[data-confirmar]')) {
-      form.addEventListener('submit', (e) => {
-        if (!confirm(form.dataset.confirmar)) e.preventDefault();
-      });
-    }
   </script>
 </AdminLayout>

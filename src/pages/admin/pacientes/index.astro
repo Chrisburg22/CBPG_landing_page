@@ -11,7 +11,7 @@ import {
   type ResumenPaciente,
 } from '@/lib/pacientes';
 import { esIdConsultorio, listar as listarConsultorios, pacientesEn } from '@/lib/consultorios';
-import { dinero } from '@/lib/formato';
+import { saldoLegible } from '@/lib/formato';
 import { fechaHora } from '@/lib/tiempo';
 import {
   ESTADOS_PACIENTE,
@@ -255,7 +255,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
                         <a href={`/admin/agenda/nueva?paciente=${p.id}`}>+ Agendar</a>
                       )}
                     </td>
-                    <td class="tabla__num">{r?.tienePlan ? dinero(r.saldo) : '—'}</td>
+                    <td class="tabla__num">{r?.tienePlan ? saldoLegible(r.saldo) : '—'}</td>
                     <td class="tabla__estado">
                       {!r?.tienePlan ? (
                         <span class="chip chip--neutro">Sin plan</span>

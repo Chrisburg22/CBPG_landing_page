@@ -8,7 +8,7 @@ import { actualizar, esEstadoPaciente, guardarNotas, obtener } from '@/lib/pacie
 import { borrar as borrarPago, cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
 import { asignar, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
 import SelectorConsultorios from '@/components/admin/SelectorConsultorios.astro';
-import { dinero, fechaCorta, haceCuanto, iniciales } from '@/lib/formato';
+import { dinero, fechaCorta, haceCuanto, iniciales, saldoLegible } from '@/lib/formato';
 import { diaEnMexico, fechaHora } from '@/lib/tiempo';
 import {
   ESTADOS_PACIENTE,
@@ -307,7 +307,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
               </div>
               <div class="kpi">
                 <span class="eyebrow-panel">Saldo</span>
-                <span class="kpi__v">{dinero(saldo.saldo)}</span>
+                <span class="kpi__v">{saldoLegible(saldo.saldo)}</span>
                 {saldo.cuotas_vencidas > 0 ? (
                   <span class="kpi__d kpi__d--peligro">
                     {saldo.cuotas_vencidas} {saldo.cuotas_vencidas === 1 ? 'cuota vencida' : 'cuotas vencidas'} ·{' '}
@@ -653,11 +653,4 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
     )
   }
 
-  <script is:inline>
-    for (const form of document.querySelectorAll('[data-confirmar]')) {
-      form.addEventListener('submit', (e) => {
-        if (!confirm(form.dataset.confirmar)) e.preventDefault();
-      });
-    }
-  </script>
 </AdminLayout>

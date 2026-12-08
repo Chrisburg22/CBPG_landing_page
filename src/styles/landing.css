@@ -686,6 +686,18 @@
 }
 .landing .info-list span { font-size: 15px; line-height: 1.45; }
 .landing .info-list a { border-bottom: 1px solid var(--rule); transition: border-color var(--dur-base); }
+/* Área táctil de 44 px sin alterar el diseño: el subrayado sigue pegado al
+   texto y el pseudoelemento amplía solo la zona que responde al dedo. */
+.landing .info-list a,
+.landing .form__note a,
+.landing .consent a { position: relative; }
+.landing .info-list a::after,
+.landing .form__note a::after,
+.landing .consent a::after {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
+}
 @media (hover: hover) and (pointer: fine) {
   .landing .info-list a:hover { border-color: var(--ink-deep); }
 }
@@ -739,10 +751,19 @@
 .landing .field input:focus,
 .landing .field select:focus,
 .landing .field textarea:focus {
-  outline: none;
   border-bottom-color: var(--ink-deep);
   box-shadow: 0 1px 0 0 var(--ink-deep);
 }
+/* El subrayado solo no basta como foco de teclado: se añade el contorno
+   global, por fuera, sin mover el texto. */
+.landing .field input:focus-visible,
+.landing .field select:focus-visible,
+.landing .field textarea:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: 4px;
+}
+.landing .field input:not([type='checkbox']),
+.landing .field select { min-height: 44px; }
 .landing .field textarea { resize: vertical; min-height: 76px; }
 .landing .field.row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
 .landing .field .err { color: var(--bad-700); font-size: var(--text-sm); margin-top: 6px; display: none; }
@@ -794,9 +815,10 @@
   color: var(--ink-soft);
   cursor: pointer;
 }
+.landing .consent label { padding-block: 8px; }
 .landing .consent input {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   margin: 0;
   flex: none;
   accent-color: var(--ink-deep);
