@@ -4,10 +4,13 @@ import Icono from '@/components/admin/Icono.astro';
 import { paraSelector } from '@/lib/pacientes';
 import { aImporte, cuotasDe, esMetodoPago, esTipoPago, registrar, saldoDe } from '@/lib/pagos';
 import { dinero, fechaCorta, hoyEnMexico } from '@/lib/formato';
+import { aConsultorioOpcional, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
+import CampoConsultorio from '@/components/admin/CampoConsultorio.astro';
 import {
   ETIQUETA_METODO_PAGO,
   ETIQUETA_TIPO_PAGO,
   METODOS_PAGO,
+  type Consultorio,
   type CuotaConEstado,
   type SaldoPaciente,
   type TipoPago,
@@ -61,6 +64,7 @@ if (Astro.request.method === 'POST') {
         metodo,
         pagado_el: String(datos.get('pagado_el') ?? '') || hoyEnMexico(),
         nota: String(datos.get('nota') ?? '').slice(0, 1000),
+        consultorio_id: aConsultorioOpcional(datos.get('consultorio_id')),
       });
     } catch (e) {
       console.error('[admin] no se pudo registrar el pago:', e instanceof Error ? e.message : 'desconocido');
@@ -127,6 +131,19 @@ const aplicaInicial = cuotaInicial ? `cuota:${cuotaInicial.id}` : 'mensualidad';
 const montoInicial = cuotaInicial ? Number(cuotaInicial.restante).toFixed(2) : '';
 const conceptoInicial = cuotaInicial ? `Mensualidad ${cuotaInicial.numero}` : '';
 
+// Consultorio del pago: se propone el del paciente si va a uno solo.
+let consultorios: Consultorio[] = [];
+let consultorioInicial: string | null = null;
+try {
+  consultorios = await listarConsultorios(supabase, { soloActivos: true });
+  if (pacienteId) {
+    const suyos = await deUnPaciente(supabase, pacienteId);
+    if (suyos.length === 1) consultorioInicial = suyos[0] ?? null;
+  }
+} catch (e) {
+  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
+}
+
 const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
 ---
 
@@ -134,7 +151,7 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
   <div class="admin-head">
     <div>
       <h1>Registrar pago</h1>
-      <p>Lo que entró. Se aplica a una mensualidad o queda como enganche o cargo suelto.</p>
+      <p>Lo que entró. Se aplica a una mensualidad o queda como consulta o cargo suelto.</p>
     </div>
     <a class="btn btn--ghost btn--chico" href="/admin/pagos">
       <Icono nombre="izquierda" tam={16} /> Pagos
@@ -211,13 +228,13 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
               ))}
               <label class="opcion opcion--suelta">
                 <input type="radio" name="aplica" value="mensualidad" checked={aplicaInicial === 'mensualidad'} data-concepto="" />
-                <b>Abono al plan</b>
+                <b>Abono al pago inicial</b>
                 <span class="tabla__sec" style="margin: 0">Sin mensualidad concreta</span>
               </label>
               <label class="opcion opcion--suelta">
                 <input type="radio" name="aplica" value="enganche" data-concepto={ETIQUETA_TIPO_PAGO.enganche} />
                 <b>{ETIQUETA_TIPO_PAGO.enganche}</b>
-                <span class="tabla__sec" style="margin: 0">Al empezar el tratamiento</span>
+                <span class="tabla__sec" style="margin: 0">Valoración o primera visita</span>
               </label>
               <label class="opcion opcion--suelta">
                 <input type="radio" name="aplica" value="cargo_suelto" data-concepto="" />
@@ -256,6 +273,8 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
               <input id="pagado_el" name="pagado_el" type="date" value={hoyEnMexico()} />
             </div>
           </div>
+
+          <CampoConsultorio consultorios={consultorios} seleccionado={consultorioInicial} />
 
           <div class="field">
             <label for="concepto">Concepto</label>
@@ -298,6 +317,28 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
             <a class="btn btn--ghost btn--chico btn--block" href="/admin/pagos" style="margin-top: 8px">Cancelar</a>
           </section>
         </aside>
+
+        <dialog class="confirmar" data-confirmar aria-labelledby="confirmar-titulo">
+          <h2 id="confirmar-titulo">Confirma el cobro</h2>
+          <p class="confirmar__intro">Revisa que todo esté bien. Al registrarlo se genera el recibo.</p>
+          <dl class="confirmar__datos">
+            <div><dt>Paciente</dt><dd data-c="paciente"></dd></div>
+            <div><dt>Corresponde a</dt><dd data-c="aplica"></dd></div>
+            <div><dt>Método</dt><dd data-c="metodo"></dd></div>
+            <div><dt>Fecha del pago</dt><dd data-c="fecha"></dd></div>
+            <div data-c-fila="concepto"><dt>Concepto</dt><dd data-c="concepto"></dd></div>
+            <div data-c-fila="nota"><dt>Nota</dt><dd data-c="nota"></dd></div>
+            <div data-c-fila="saldo"><dt>Saldo después</dt><dd class="num" data-c="saldo"></dd></div>
+          </dl>
+          <div class="confirmar__total">
+            <span>Monto a registrar</span>
+            <b class="num" data-c="monto"></b>
+          </div>
+          <div class="confirmar__acciones">
+            <button class="btn btn--ghost" type="button" data-corregir>Corregir</button>
+            <button class="btn btn--primary" type="submit" data-registrar>Confirmar y registrar</button>
+          </div>
+        </dialog>
       </form>
     )
   }
@@ -342,6 +383,52 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
         nuevo.textContent = pesos.format(Math.round((saldo - abono) * 100) / 100);
       }
       pintar();
+
+      // Confirmación antes de guardar. Sin JavaScript el formulario se envía
+      // directo; con él, el envío se detiene hasta que se confirma el resumen.
+      const dialogo = form.querySelector('[data-confirmar]');
+      if (!(dialogo instanceof HTMLDialogElement)) return;
+      const poner = (clave, texto) => {
+        const el = dialogo.querySelector(`[data-c="${clave}"]`);
+        if (el) el.textContent = texto;
+        const fila = dialogo.querySelector(`[data-c-fila="${clave}"]`);
+        if (fila) fila.hidden = !texto;
+      };
+      const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+      form.addEventListener('submit', (e) => {
+        if (form.dataset.confirmado === '1') return;
+        const importe = Number(String(monto?.value ?? '').replace(/[$\s,]/g, ''));
+        // Si el monto no vale, el servidor ya explica por qué: no hay nada que confirmar.
+        if (!Number.isFinite(importe) || importe <= 0) return;
+        e.preventDefault();
+
+        const paciente = form.querySelector('#paciente_id');
+        const aplica = form.querySelector('input[name="aplica"]:checked');
+        const metodo = form.querySelector('input[name="metodo"]:checked');
+        const fecha = form.querySelector('#pagado_el')?.value ?? '';
+        const [a, m, d] = fecha.split('-').map(Number);
+
+        poner('paciente', paciente?.selectedOptions[0]?.textContent?.trim() ?? '');
+        poner('aplica', aplica?.closest('label')?.querySelector('b')?.textContent ?? '');
+        poner('metodo', metodo?.closest('label')?.textContent?.trim() ?? '');
+        poner('fecha', a && m && d ? `${d} de ${MESES[m - 1]} de ${a}` : 'Hoy');
+        poner('concepto', concepto?.value.trim() ?? '');
+        poner('nota', form.querySelector('#nota')?.value.trim() ?? '');
+        poner('saldo', resumen && nuevo ? nuevo.textContent : '');
+        poner('monto', pesos.format(Math.round(importe * 100) / 100));
+        dialogo.showModal();
+      });
+
+      dialogo.querySelector('[data-corregir]')?.addEventListener('click', () => dialogo.close());
+      // Clic en el fondo oscuro = corregir.
+      dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
+      // Marcar el envío como confirmado en el clic; así un segundo clic no duplica el pago.
+      dialogo.querySelector('[data-registrar]')?.addEventListener('click', (e) => {
+        if (form.dataset.confirmado === '1') { e.preventDefault(); return; }
+        form.dataset.confirmado = '1';
+        e.currentTarget.textContent = 'Registrando…';
+      });
     })();
   </script>
 </AdminLayout>

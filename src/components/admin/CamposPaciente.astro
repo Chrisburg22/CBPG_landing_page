@@ -9,6 +9,8 @@
  */
 import { ESTADOS_PACIENTE, ETIQUETA_ESTADO_PACIENTE, type EstadoPaciente } from '@/lib/supabase/tipos';
 import { hoyEnMexico } from '@/lib/formato';
+import SelectorConsultorios from './SelectorConsultorios.astro';
+import type { Consultorio } from '@/lib/supabase/tipos';
 
 interface Props {
   nombre?: string;
@@ -21,6 +23,9 @@ interface Props {
   ayudaTratamiento?: string;
   /** La edición no muestra notas aquí: tienen su propio panel. */
   conNotas?: boolean;
+  /** Consultorios que se ofrecen y los ya marcados. */
+  consultorios?: Consultorio[];
+  consultoriosElegidos?: string[];
 }
 
 const {
@@ -32,6 +37,8 @@ const {
   notas = '',
   ayudaTratamiento,
   conNotas = true,
+  consultorios = [],
+  consultoriosElegidos = [],
 } = Astro.props;
 ---
 
@@ -69,6 +76,8 @@ const {
       }
     </select>
   </div>
+
+  <SelectorConsultorios consultorios={consultorios} seleccionados={consultoriosElegidos} />
 
   {
     conNotas && (

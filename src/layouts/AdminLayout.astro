@@ -117,10 +117,10 @@ const sinAtender =
         este bloque, así que ninguna página necesita su propio script.
         `<dialog>` trae foco atrapado, Escape y fondo inerte sin código extra.
         Sin JavaScript el formulario se envía directo, como antes. */}
-    <dialog class="confirmar" id="confirmar" aria-labelledby="confirmar-texto">
-      <form method="dialog" class="confirmar__caja">
-        <p class="confirmar__texto" id="confirmar-texto" data-texto></p>
-        <div class="confirmar__acciones">
+    <dialog class="dialogo-confirmar" id="dialogo-confirmar" aria-labelledby="dialogo-confirmar-texto">
+      <form method="dialog" class="dialogo-confirmar__caja">
+        <p class="dialogo-confirmar__texto" id="dialogo-confirmar-texto" data-texto></p>
+        <div class="dialogo-confirmar__acciones">
           <button class="btn btn--ghost" value="cancelar" autofocus>Cancelar</button>
           <button class="btn btn--peligro" value="ok">Sí, continuar</button>
         </div>
@@ -128,7 +128,7 @@ const sinAtender =
     </dialog>
     <script is:inline>
       (() => {
-        const dialogo = document.getElementById('confirmar');
+        const dialogo = document.getElementById('dialogo-confirmar');
         // En captura y antes de la guarda de doble envío: si se cancela, el
         // botón no llega a desactivarse.
         document.addEventListener('submit', (evento) => {

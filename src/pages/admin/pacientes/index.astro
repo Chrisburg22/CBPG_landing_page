@@ -10,11 +10,13 @@ import {
   type PacienteListado,
   type ResumenPaciente,
 } from '@/lib/pacientes';
+import { esIdConsultorio, listar as listarConsultorios, pacientesEn } from '@/lib/consultorios';
 import { saldoLegible } from '@/lib/formato';
 import { fechaHora } from '@/lib/tiempo';
 import {
   ESTADOS_PACIENTE,
   ETIQUETA_ESTADO_PACIENTE,
+  type Consultorio,
   type EstadoPaciente,
 } from '@/lib/supabase/tipos';
 
@@ -34,16 +36,29 @@ const estadoParam = params.get('estado');
 const estado = esEstadoPaciente(estadoParam) ? estadoParam : undefined;
 const busqueda = params.get('q')?.trim() ?? '';
 const conAdeudo = params.get('adeudo') === '1';
+const consultorioParam = params.get('consultorio');
+const consultorioId = esIdConsultorio(consultorioParam) ? consultorioParam : undefined;
 
 let pacientes: PacienteListado[] = [];
 let resumen = new Map<string, ResumenPaciente>();
 let porEstado: Record<EstadoPaciente, number> = { activo: 0, retencion: 0, pausado: 0, alta: 0 };
 let adeudo: string[] = [];
+let consultorios: Consultorio[] = [];
 let fallo: string | null = null;
 
 try {
   [porEstado, adeudo] = await Promise.all([contarPorEstado(supabase), idsConAdeudo(supabase)]);
-  pacientes = await listar(supabase, { estado, busqueda, ids: conAdeudo ? adeudo : undefined });
+  consultorios = await listarConsultorios(supabase);
+  // Los filtros de «ids» se intersectan: con adeudo Y consultorio, solo entran
+  // quienes cumplen las dos cosas.
+  const delConsultorio = consultorioId ? await pacientesEn(supabase, consultorioId) : undefined;
+  const ids =
+    conAdeudo && delConsultorio
+      ? adeudo.filter((a) => delConsultorio.includes(a))
+      : conAdeudo
+        ? adeudo
+        : delConsultorio;
+  pacientes = await listar(supabase, { estado, busqueda, ids });
   resumen = await resumenes(
     supabase,
     pacientes.map((p) => p.id)
@@ -54,7 +69,7 @@ try {
 }
 
 const total = Object.values(porEstado).reduce((t, n) => t + n, 0);
-const hayFiltro = !!estado || !!busqueda || conAdeudo;
+const hayFiltro = !!estado || !!busqueda || conAdeudo || !!consultorioId;
 
 function enlace(cambios: Record<string, string | undefined>): string {
   const nuevos = new URLSearchParams(params);
@@ -94,6 +109,7 @@ function enlace(cambios: Record<string, string | undefined>): string {
       <form class="filtros" method="get" action="/admin/pacientes" role="search">
         {estado && <input type="hidden" name="estado" value={estado} />}
         {conAdeudo && <input type="hidden" name="adeudo" value="1" />}
+        {consultorioId && <input type="hidden" name="consultorio" value={consultorioId} />}
         <div class="field buscador">
           <label class="visualmente-oculto" for="q">Buscar</label>
           <Icono nombre="buscar" />
@@ -135,6 +151,22 @@ function enlace(cambios: Record<string, string | undefined>): string {
       <Icono nombre="alerta" tam={16} /> Con cuota vencida <span class="fchip__n">{adeudo.length}</span>
     </a>
   </nav>
+
+  {
+    consultorios.length > 0 && (
+      <nav class="fchips" aria-label="Filtrar por consultorio">
+        <a class="fchip" href={enlace({ consultorio: undefined })} aria-current={!consultorioId ? 'true' : undefined}>
+          Todos los consultorios
+        </a>
+        {consultorios.map((c) => (
+          <a class="fchip" href={enlace({ consultorio: c.id })} aria-current={c.id === consultorioId ? 'true' : undefined}>
+            {c.nombre}
+          </a>
+        ))}
+        <a class="fchip" href="/admin/consultorios">Administrar</a>
+      </nav>
+    )
+  }
 
   <div class="panel panel--lista panel--tarjetas">
     {

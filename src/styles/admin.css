@@ -1058,6 +1058,7 @@ body.admin {
 .bloque--corto .bloque__n { min-width: 0; }
 .bloque--valoracion { background: var(--clay-50); border-color: var(--clay-200); color: var(--clay-700); }
 .bloque--control { background: var(--teal-50); border-color: var(--teal-200); color: var(--teal-800); }
+.bloque--extraoficial { background: var(--neutral-50); border-color: var(--ink-soft); border-style: dashed; color: var(--ink); }
 .bloque--no_asistio { background: var(--bad-50); border-color: var(--bad-200); color: var(--bad-700); }
 .bloque--cancelada {
   background: repeating-linear-gradient(135deg, var(--neutral-50) 0 6px, var(--surface) 6px 12px);
@@ -1380,8 +1381,32 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
   .bloque:not(.bloque--corto) .bloque__s { display: none; }
 }
 
-/* ---------- Diálogo de confirmación ---------- */
+/* ---------- Confirmación de cobro ---------- */
 .confirmar {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+.confirmar::backdrop { background: rgb(30 26 20 / 0.5); }
+.confirmar h2 { margin: 0 0 6px; font-size: 22px; }
+.confirmar__intro { margin: 0 0 20px; color: var(--ink-soft); font-size: 15px; }
+.confirmar__datos { margin: 0; display: flex; flex-direction: column; }
+.confirmar__datos div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.confirmar__datos dt { color: var(--ink-soft); flex: none; }
+.confirmar__datos dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.confirmar__total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 4px; padding: 16px 0; border-top: 2px solid var(--ink); }
+.confirmar__total b { font-size: 28px; }
+.confirmar__acciones { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 480px) { .confirmar__acciones .btn { flex: 1; } }
+
+/* ---------- Diálogo de confirmación simple ---------- */
+/* Para acciones destructivas (`data-confirmar` en un formulario). Se llama
+   distinto de `.confirmar`, que es el resumen de cobro de /admin/pagos/nuevo. */
+.dialogo-confirmar {
   width: min(92vw, 400px);
   padding: 0;
   border: 1px solid var(--line);
@@ -1391,19 +1416,19 @@ a.cita-destacada:hover { border-color: var(--teal-500) !important; }
   box-shadow: var(--shadow-lg);
   overscroll-behavior: contain;
 }
-.confirmar::backdrop { background: rgb(38 34 29 / 0.45); }
-.confirmar__caja { padding: var(--space-6); display: grid; gap: var(--space-5); }
-.confirmar__texto {
+.dialogo-confirmar::backdrop { background: rgb(38 34 29 / 0.45); }
+.dialogo-confirmar__caja { padding: var(--space-6); display: grid; gap: var(--space-5); }
+.dialogo-confirmar__texto {
   font-family: var(--font-display);
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
   text-wrap: balance;
 }
-.confirmar__acciones { display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
-.confirmar__acciones .btn { min-height: var(--control); }
-.confirmar .btn--peligro { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
-.confirmar .btn--peligro:hover { background: #9a3a26; border-color: #9a3a26; }
+.dialogo-confirmar__acciones { display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
+.dialogo-confirmar__acciones .btn { min-height: var(--control); }
+.dialogo-confirmar .btn--peligro { background: var(--bad-700); border-color: var(--bad-700); color: #fff; }
+.dialogo-confirmar .btn--peligro:hover { background: #9a3a26; border-color: #9a3a26; }
 @media (prefers-reduced-motion: no-preference) {
-  .confirmar[open] { animation: confirmar-in var(--dur-base) var(--ease-out); }
-  @keyframes confirmar-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+  .dialogo-confirmar[open] { animation: dialogo-confirmar-in var(--dur-base) var(--ease-out); }
+  @keyframes dialogo-confirmar-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 }

@@ -5,7 +5,9 @@ import { aTelefono, aWhatsapp } from '@/lib/contacto-directo';
 import { aWhatsappCobro, registrarRecordatorio, ultimoPorCuota } from '@/lib/cobranza';
 import { porPaciente as citasDelPaciente } from '@/lib/citas';
 import { actualizar, esEstadoPaciente, guardarNotas, obtener } from '@/lib/pacientes';
-import { cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
+import { borrar as borrarPago, cuotasDe, historialDe, saldoDe } from '@/lib/pagos';
+import { asignar, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
+import SelectorConsultorios from '@/components/admin/SelectorConsultorios.astro';
 import { dinero, fechaCorta, haceCuanto, iniciales, saldoLegible } from '@/lib/formato';
 import { diaEnMexico, fechaHora } from '@/lib/tiempo';
 import {
@@ -16,6 +18,7 @@ import {
   ETIQUETA_METODO_PAGO,
   ETIQUETA_TIPO_CITA,
   type Cita,
+  type Consultorio,
   type CuotaConEstado,
   type Paciente,
   type Pago,
@@ -50,8 +53,15 @@ if (Astro.request.method === 'POST') {
         estado,
         inicio: String(datos.get('inicio') ?? ''),
       });
+      await asignar(supabase, id, datos.getAll('consultorio').map(String));
     } else if (accion === 'notas') {
       await guardarNotas(supabase, id, String(datos.get('notas') ?? ''));
+    } else if (accion === 'borrar_pago') {
+      // Un pago mal tecleado hay que poder quitarlo. RLS solo deja borrar a la
+      // doctora; la cuota que cubría vuelve a quedar pendiente.
+      const pagoId = String(datos.get('pago') ?? '');
+      if (pagoId) await borrarPago(supabase, pagoId);
+      return Astro.redirect(`${Astro.url.pathname}?guardado=1#pagos`, 303);
     } else if (accion === 'recordatorio') {
       // La aplicación no manda el mensaje: lo manda la doctora desde su
       // teléfono. Lo único que se registra es que lo dio por enviado.
@@ -72,6 +82,8 @@ let cuotas: CuotaConEstado[] = [];
 let pagos: Pago[] = [];
 let citas: Cita[] = [];
 let recordatorios = new Map<string, RecordatorioCobro>();
+let consultorios: Consultorio[] = [];
+let consultoriosDelPaciente: string[] = [];
 let fallo: string | null = null;
 
 try {
@@ -81,6 +93,10 @@ try {
     cuotasDe(supabase, id),
     historialDe(supabase, id),
     citasDelPaciente(supabase, id),
+  ]);
+  [consultorios, consultoriosDelPaciente] = await Promise.all([
+    listarConsultorios(supabase),
+    deUnPaciente(supabase, id),
   ]);
   recordatorios = await ultimoPorCuota(
     supabase,
@@ -100,6 +116,9 @@ const planGuardado = params.get('plan') === '1';
 const pagoGuardado = params.get('pago') === '1';
 const recordatorioGuardado = params.get('recordatorio') === '1';
 const error = params.get('error');
+
+/** Los consultorios del paciente, con nombre, para las etiquetas de la cabecera. */
+const consultoriosAsignados = consultorios.filter((c) => consultoriosDelPaciente.includes(c.id));
 
 const hoy = diaEnMexico(new Date());
 const ahora = Date.now();
@@ -199,6 +218,16 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
     )
   }
   {
+    error === 'consultorios' && (
+      <p class="aviso aviso--error" role="alert">
+        <Icono nombre="alerta" />
+        <span class="aviso__texto">
+          La ficha se guardó, pero no se pudieron asignar los consultorios. Márcalos en «Editar datos».
+        </span>
+      </p>
+    )
+  }
+  {
     error === 'nombre' && (
       <p class="aviso aviso--error" role="alert">
         <Icono nombre="alerta" />
@@ -234,6 +263,13 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                       'Alta directa'
                     )}
                   </span>
+                </div>
+                <div class="ficha-cabecera__meta">
+                  {consultoriosAsignados.length > 0 ? (
+                    consultoriosAsignados.map((c) => <span class="chip">{c.nombre}</span>)
+                  ) : (
+                    <span class="tabla__sec">Sin consultorio asignado</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -465,7 +501,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                         <th>Concepto</th>
                         <th>Fecha</th>
                         <th class="tabla__num">Monto</th>
-                        <th><span class="visualmente-oculto">Recibo</span></th>
+                        <th><span class="visualmente-oculto">Acciones</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -478,9 +514,20 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                           <td class="tabla__fecha tabla__meta">{fechaCorta(g.pagado_el)}</td>
                           <td class="tabla__num">{dinero(g.monto)}</td>
                           <td class="tabla__accion">
-                            <a class="btn--enlace" href={`/admin/pagos/recibo/${g.id}`}>
-                              Recibo
-                            </a>
+                            <div class="acciones">
+                              <a class="btn--enlace" href={`/admin/pagos/recibo/${g.id}`}>
+                                Recibo
+                              </a>
+                              {/* La confirmación la pide el navegador; sin JavaScript
+                                  el botón borra directo, mejor que no poder corregir. */}
+                              <form method="post" data-confirmar={`¿Quitar el pago de ${dinero(g.monto)}?`}>
+                                <input type="hidden" name="accion" value="borrar_pago" />
+                                <input type="hidden" name="pago" value={g.id} />
+                                <button class="btn--enlace" type="submit" style="color: var(--ink-soft)">
+                                  Quitar
+                                </button>
+                              </form>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -580,6 +627,7 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
                       </select>
                     </div>
                   </div>
+                  <SelectorConsultorios consultorios={consultorios} seleccionados={consultoriosDelPaciente} />
                   <button class="btn btn--primary btn--block btn--chico" type="submit">Guardar cambios</button>
                 </form>
               </details>
@@ -604,4 +652,5 @@ const citasRecientes = citas.filter((c) => c.id !== proximaCita?.id).slice(0, 5)
       </>
     )
   }
+
 </AdminLayout>

@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 8ae276818a00
-actualizado: 2026-11-04
+hash: bfe584d0bf74
+actualizado: 2026-12-07
 tags:
   - proyecto
   - generado
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **319 archivos** en las carpetas del proyecto.
+- **223 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -26,11 +26,10 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `design/` | 54 |
 | `docs/` | 21 |
 | `e2e/` | 23 |
-| `presentacion/` | 102 |
 | `public/` | 11 |
 | `scripts/` | 8 |
-| `src/` | 91 |
-| `supabase/` | 8 |
+| `src/` | 95 |
+| `supabase/` | 10 |
 
 Archivos sueltos en la raíz:
 
@@ -41,22 +40,22 @@ Archivos sueltos en la raíz:
 | Carpeta | Archivos |
 | --- | --- |
 | `src/assets/` | 9 |
-| `src/components/` | 18 |
+| `src/components/` | 20 |
 | `src/config/` | 1 |
 | `src/layouts/` | 3 |
-| `src/lib/` | 23 |
-| `src/pages/` | 28 |
+| `src/lib/` | 24 |
+| `src/pages/` | 29 |
 | `src/scripts/` | 1 |
 | `src/styles/` | 5 |
 | `src/types/` | 1 |
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (203) · `cobranza.ts` (106) · `contacto-directo.ts` (77) · `formato.ts` (133) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (316) · `pagos.ts` (290) · `panel.ts` (39) · `roles.ts` (62) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (205) · `cobranza.ts` (106) · `consultorios.ts` (155) · `contacto-directo.ts` (112) · `formato.ts` (133) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (316) · `pagos.ts` (292) · `panel.ts` (39) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 
-`servicio.ts` (20) · `servidor.ts` (41) · `tipos.ts` (533)
+`servicio.ts` (20) · `servidor.ts` (41) · `tipos.ts` (575)
 
 ## `src/lib/google/` — Calendar
 
@@ -68,7 +67,7 @@ Archivos sueltos en la raíz:
 
 ## `src/components/admin/` — panel
 
-`AvisoContactado.astro` (88) · `CamposPaciente.astro` (84) · `Icono.astro` (51) · `NavPanel.astro` (104) · `Recibo.astro` (102)
+`AvisoContactado.astro` (88) · `CampoConsultorio.astro` (37) · `CamposPaciente.astro` (93) · `Icono.astro` (51) · `NavPanel.astro` (104) · `Recibo.astro` (110) · `SelectorConsultorios.astro` (51)
 
 ## `scripts/`
 
@@ -84,11 +83,11 @@ Archivos sueltos en la raíz:
 
 ## `docs/panel/`
 
-`README.md` (57) · `acceso-y-roles.md` (56) · `agenda.md` (77) · `arquitectura.md` (79) · `google.md` (40) · `guia-doctora.md` (370) · `hallazgos.md` (51) · `inicio.md` (48) · `modelo-datos.md` (112) · `pacientes.md` (61) · `pagos.md` (55) · `prospectos.md` (70)
+`README.md` (57) · `acceso-y-roles.md` (56) · `agenda.md` (77) · `arquitectura.md` (79) · `google.md` (40) · `guia-doctora.md` (384) · `hallazgos.md` (51) · `inicio.md` (48) · `modelo-datos.md` (112) · `pacientes.md` (61) · `pagos.md` (55) · `prospectos.md` (70)
 
 ## `supabase/migrations/`
 
-`0001_solicitudes_estado_terminado.sql` (22) · `0002_pacientes.sql` (79) · `0003_pacientes_sin_trigram.sql` (17) · `0004_planes_cuotas_pagos.sql` (155) · `0005_vistas_y_generar_cuotas.sql` (142) · `0006_roles.sql` (115) · `0007_agenda_y_seguimiento.sql` (246)
+`0001_solicitudes_estado_terminado.sql` (22) · `0002_pacientes.sql` (79) · `0003_pacientes_sin_trigram.sql` (17) · `0004_planes_cuotas_pagos.sql` (155) · `0005_vistas_y_generar_cuotas.sql` (142) · `0006_roles.sql` (115) · `0007_agenda_y_seguimiento.sql` (246) · `0008_citas_tipo_extraoficial.sql` (27) · `0009_consultorios.sql` (80)
 
 ## `public/`
 

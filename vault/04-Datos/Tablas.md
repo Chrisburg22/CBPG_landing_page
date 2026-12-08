@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 8f30ddf8410f
-actualizado: 2026-10-27
+hash: 775526dd46b6
+actualizado: 2026-12-07
 tags:
   - datos
   - generado
@@ -16,7 +16,7 @@ Esquema leído de `src/lib/supabase/tipos.ts` y de las migraciones. Los
 tipos de TypeScript mandan; el SQL aporta `NOT NULL`, `default` y claves
 foráneas cuando existen. Los CHECK de estado se ven en el tipo de TS.
 
-- **10 tablas**, **2 vistas**, **116 columnas**.
+- **10 tablas**, **2 vistas**, **118 columnas**.
 - `solicitudes` y `admins` son anteriores a `supabase/migrations/`; su
   esquema vive en `tipos.ts`.
 - Los importes `numeric` llegan como `string`, no como `number`.
@@ -52,7 +52,7 @@ foráneas cuando existen. Los CHECK de estado se ven en el tipo de TS.
 
 ## citas
 
-`supabase/migrations/0007_agenda_y_seguimiento.sql` · 16 columnas · Doctora y recepción
+`supabase/migrations/0007_agenda_y_seguimiento.sql` · 17 columnas · Doctora y recepción
 
 | Columna | Tipo | Notas |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ foráneas cuando existen. Los CHECK de estado se ven en el tipo de TS.
 | `google_evento_id` | `string` | NOT NULL, default `''` |
 | `google_sync` | `EstadoSync` | NOT NULL, default `'desactivada'` |
 | `google_error` | `string` | NOT NULL, default `''` |
+| `consultorio_id` | `string \| null` | — |
 
 ## cuotas
 
@@ -123,7 +124,7 @@ foráneas cuando existen. Los CHECK de estado se ven en el tipo de TS.
 
 ## pagos
 
-`supabase/migrations/0004_planes_cuotas_pagos.sql` · 11 columnas · Solo doctora
+`supabase/migrations/0004_planes_cuotas_pagos.sql` · 12 columnas · Solo doctora
 
 | Columna | Tipo | Notas |
 | --- | --- | --- |
@@ -138,6 +139,7 @@ foráneas cuando existen. Los CHECK de estado se ven en el tipo de TS.
 | `metodo` | `MetodoPago` | NOT NULL, default `'efectivo'` |
 | `pagado_el` | `string` | NOT NULL, default `current_date` |
 | `nota` | `string` | NOT NULL, default `''` |
+| `consultorio_id` | `string \| null` | — |
 
 ## planes_tratamiento
 

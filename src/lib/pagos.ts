@@ -161,6 +161,7 @@ export interface DatosPago {
   metodo: MetodoPago;
   pagado_el: string;
   nota: string;
+  consultorio_id: string | null;
 }
 
 export async function registrar(supabase: Cliente, datos: DatosPago): Promise<string> {
@@ -192,7 +193,8 @@ export async function historialDe(supabase: Cliente, pacienteId: string): Promis
 }
 
 export type PagoConPaciente = Pago & {
-  pacientes: { nombre: string; tratamiento: string } | null;
+  pacientes: { nombre: string; tratamiento: string; telefono: string } | null;
+  consultorios: { nombre: string } | null;
 };
 
 /** Un pago con el nombre y el tratamiento del paciente, para el recibo. */
@@ -202,7 +204,7 @@ export async function obtenerPago(
 ): Promise<PagoConPaciente | null> {
   const { data, error } = await supabase
     .from('pagos')
-    .select('*, pacientes(nombre, tratamiento)')
+    .select('*, pacientes(nombre, tratamiento, telefono), consultorios(nombre)')
     .eq('id', id)
     .maybeSingle();
   if (error) throw new Error(`No se pudo cargar el pago: ${error.message}`);
@@ -261,7 +263,7 @@ export async function listarMovimientos(
  * Lo que se esperaba cobrar en un mes: la suma de las mensualidades que vencen
  * dentro de él. Es la referencia de la barra «cobrado de esperado».
  *
- * No incluye enganches ni cargos sueltos porque esos no se esperan: llegan.
+ * No incluye adelantos ni cargos sueltos porque esos no se esperan: llegan.
  */
 export async function esperadoEntre(supabase: Cliente, desde: string, hasta: string): Promise<number> {
   const { data, error } = await supabase

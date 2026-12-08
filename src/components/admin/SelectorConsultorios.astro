@@ -1,0 +1,51 @@
+---
+/**
+ * Casillas para asignar un paciente a uno o más consultorios.
+ *
+ * Existe como componente porque la ficha se pide en cuatro sitios (alta,
+ * conversión, edición) y los tres tienen que ofrecer lo mismo. Muestra solo los
+ * consultorios activos, más los ya asignados aunque se hayan desactivado: si no,
+ * guardar la ficha los quitaría en silencio.
+ */
+import type { Consultorio } from '@/lib/supabase/tipos';
+
+interface Props {
+  consultorios: Consultorio[];
+  seleccionados?: string[];
+}
+
+const { consultorios, seleccionados = [] } = Astro.props as Props;
+const visibles = consultorios.filter((c) => c.activo || seleccionados.includes(c.id));
+---
+
+<fieldset class="field field--ancho" style="border: 0; padding: 0; margin: 0">
+  <legend style="padding: 0; font-weight: 600">Consultorios</legend>
+  {
+    visibles.length === 0 ? (
+      <span class="field__ayuda">
+        Aún no hay consultorios. <a href="/admin/consultorios">Agrega el primero</a> para poder
+        asignarlo.
+      </span>
+    ) : (
+      <>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 6px">
+          {visibles.map((c) => (
+            <label style="display: inline-flex; align-items: center; gap: 8px">
+              <input
+                type="checkbox"
+                name="consultorio"
+                value={c.id}
+                checked={seleccionados.includes(c.id)}
+              />
+              {c.nombre}
+              {!c.activo && <small>(cerrado)</small>}
+            </label>
+          ))}
+        </div>
+        <span class="field__ayuda">
+          Marca todos a los que va. <a href="/admin/consultorios">Administrar consultorios</a>
+        </span>
+      </>
+    )
+  }
+</fieldset>

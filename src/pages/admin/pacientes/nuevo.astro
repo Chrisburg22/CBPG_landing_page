@@ -3,6 +3,8 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import CamposPaciente from '@/components/admin/CamposPaciente.astro';
 import { crear, esEstadoPaciente } from '@/lib/pacientes';
 import { hoyEnMexico } from '@/lib/formato';
+import { asignarSinFallar, listar as listarConsultorios } from '@/lib/consultorios';
+import type { Consultorio } from '@/lib/supabase/tipos';
 
 export const prerender = false;
 
@@ -20,11 +22,20 @@ function destinoSeguro(bruto: string | null): string | null {
 const volver = destinoSeguro(Astro.url.searchParams.get('volver'));
 
 let error: string | null = null;
+let consultorios: Consultorio[] = [];
+let elegidos: string[] = [];
+
+try {
+  consultorios = await listarConsultorios(Astro.locals.supabase, { soloActivos: true });
+} catch (e) {
+  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
+}
 
 if (Astro.request.method === 'POST') {
   const datos = await Astro.request.formData();
   const nombre = String(datos.get('nombre') ?? '').trim();
   const estado = String(datos.get('estado') ?? '');
+  elegidos = datos.getAll('consultorio').map(String);
 
   if (!nombre) {
     error = 'El nombre no puede quedar vacío.';
@@ -49,12 +60,14 @@ if (Astro.request.method === 'POST') {
     // Si veníamos de registrar un pago, se vuelve allí con el paciente ya
     // elegido, para no perder lo que se estuviera haciendo.
     if (creado) {
-      return Astro.redirect(
-        volver
-          ? `${volver}${volver.includes('?') ? '&' : '?'}paciente=${creado}`
-          : `/admin/pacientes/${creado}?creado=1`,
-        303
-      );
+      // La ficha ya existe: si los consultorios fallan se avisa en la ficha en
+      // vez de quedarse aquí, donde un reintento crearía un duplicado.
+      const asignado = await asignarSinFallar(Astro.locals.supabase, creado, elegidos);
+      if (volver) {
+        return Astro.redirect(`${volver}${volver.includes('?') ? '&' : '?'}paciente=${creado}`, 303);
+      }
+      if (!asignado) return Astro.redirect(`/admin/pacientes/${creado}?creado=1&error=consultorios`, 303);
+      return Astro.redirect(`/admin/pacientes/${creado}?creado=1`, 303);
     }
   }
 }
@@ -76,7 +89,7 @@ if (Astro.request.method === 'POST') {
       El plan de pagos se define después, desde la ficha. Aquí solo hace falta el nombre.
     </p>
 
-    <CamposPaciente />
+    <CamposPaciente consultorios={consultorios} consultoriosElegidos={elegidos} />
 
     <div class="acciones acciones--fin">
       <a class="btn btn--ghost btn--chico" href={volver ?? '/admin/pacientes'}>Cancelar</a>

@@ -5,15 +5,15 @@ import { partesEnMexico } from './tiempo';
  * El horario del consultorio y la geometría de la agenda por horas.
  *
  * El horario repite lo que el sitio anuncia en `doctor.schedule`
- * (src/config/site.ts): lunes a viernes de 9 a 19, sábado de 9 a 13. Va aquí
+ * (src/config/site.ts): lunes a sábado de 9 a 19. Va aquí
  * como números y no parseando aquella cadena porque la cadena es copy —la puede
  * reescribir quien edita la landing— y la rejilla no debería romperse por un
  * cambio de redacción. Si cambia el horario real, cambian los dos sitios.
  */
 export const APERTURA = 9;
 export const CIERRE = 19;
-/** Sábado cierra antes. Domingo no abre: sus citas van a «fuera de horario». */
-export const CIERRE_SABADO = 13;
+/** Sábado trabaja el mismo horario que entre semana. Domingo no abre: sus citas van a «fuera de horario». */
+export const CIERRE_SABADO = CIERRE;
 
 const MINUTOS_DIA = (CIERRE - APERTURA) * 60;
 

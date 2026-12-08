@@ -6,7 +6,7 @@ export const doctor: DoctorConfig = {
   specialty: 'Ortodoncia',
   phone: '+52 33 1951 4983',
   whatsapp: '523319514983', // E.164 sin '+': wa.me no acepta el signo
-  schedule: 'Lun a Vie · 9:00 – 19:00 · Sáb · 9:00 – 13:00',
+  schedule: 'Lun a Sáb · 9:00 – 19:00',
   instagram: '@berenice_parada_ortodoncia',
   yearsExperience: 12,
   patientsTreated: '2.400+',
