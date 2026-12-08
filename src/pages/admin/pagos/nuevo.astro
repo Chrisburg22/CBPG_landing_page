@@ -25,11 +25,35 @@ const TARJETAS = 6;
 
 let error: string | null = null;
 
+// Todos los consultorios, cerrados incluidos: un pago atrasado puede ser de uno
+// que ya cerró. Si la carga falla se avisa en el formulario; callar dejaba el
+// campo sin pintar y el pago se guardaba sin consultorio.
+let consultorios: Consultorio[] = [];
+let falloConsultorios = false;
+try {
+  consultorios = await listarConsultorios(supabase);
+} catch (e) {
+  falloConsultorios = true;
+  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
+}
+/** Con consultorios dados de alta, el pago tiene que decir en cuál se cobró. */
+const exigeConsultorio = !falloConsultorios && consultorios.length > 0;
+
+/** Lo enviado, para no vaciar el formulario cuando algo no cuadra. */
+let enviado: Record<string, string> | null = null;
+
 if (Astro.request.method === 'POST') {
   const datos = await Astro.request.formData();
+  enviado = Object.fromEntries(
+    ['paciente_id', 'aplica', 'monto', 'metodo', 'pagado_el', 'concepto', 'nota', 'consultorio_id'].map((k) => [
+      k,
+      String(datos.get(k) ?? ''),
+    ])
+  );
   const pacienteId = String(datos.get('paciente_id') ?? '');
   const metodo = String(datos.get('metodo') ?? '');
   const monto = aImporte(String(datos.get('monto') ?? ''));
+  const consultorioElegido = aConsultorioOpcional(datos.get('consultorio_id'));
 
   // «A qué corresponde» llega en un solo campo: `cuota:<id>` para una
   // mensualidad concreta, o el tipo de pago tal cual. Un solo control evita
@@ -52,6 +76,8 @@ if (Astro.request.method === 'POST') {
     error = 'Ese tipo de pago no es válido.';
   } else if (!esMetodoPago(metodo)) {
     error = 'Ese método de pago no es válido.';
+  } else if (exigeConsultorio && !consultorioElegido) {
+    error = 'Elige en qué consultorio se cobró.';
   } else {
     let creado: string | null = null;
     try {
@@ -64,7 +90,7 @@ if (Astro.request.method === 'POST') {
         metodo,
         pagado_el: String(datos.get('pagado_el') ?? '') || hoyEnMexico(),
         nota: String(datos.get('nota') ?? '').slice(0, 1000),
-        consultorio_id: aConsultorioOpcional(datos.get('consultorio_id')),
+        consultorio_id: consultorioElegido,
       });
     } catch (e) {
       console.error('[admin] no se pudo registrar el pago:', e instanceof Error ? e.message : 'desconocido');
@@ -102,7 +128,7 @@ if (cuotaParam) {
   cuotaElegida = (data as CuotaConEstado | null) ?? null;
 }
 
-const pacienteId = cuotaElegida?.paciente_id ?? params.get('paciente') ?? '';
+const pacienteId = cuotaElegida?.paciente_id ?? params.get('paciente') ?? enviado?.paciente_id ?? '';
 const pacienteElegido = pacientes.find((p) => p.id === pacienteId) ?? null;
 
 // Las cuotas del paciente elegido, para poder decir a cuál corresponde el pago.
@@ -127,21 +153,27 @@ if (cuotaElegida && !cuotas.some((c) => c.id === cuotaElegida?.id)) {
 }
 
 const cuotaInicial = cuotaElegida ?? cuotas[0] ?? null;
-const aplicaInicial = cuotaInicial ? `cuota:${cuotaInicial.id}` : 'mensualidad';
-const montoInicial = cuotaInicial ? Number(cuotaInicial.restante).toFixed(2) : '';
-const conceptoInicial = cuotaInicial ? `Mensualidad ${cuotaInicial.numero}` : '';
+const aplicaPorDefecto = cuotaInicial ? `cuota:${cuotaInicial.id}` : 'mensualidad';
+// Lo enviado manda si sigue siendo una opción que existe en pantalla.
+const aplicaValida = (v: string) =>
+  v === 'mensualidad' || v === 'enganche' || v === 'cargo_suelto' || cuotas.some((c) => `cuota:${c.id}` === v);
+const aplicaInicial = enviado && aplicaValida(enviado.aplica ?? '') ? (enviado.aplica as string) : aplicaPorDefecto;
+const montoInicial = enviado ? (enviado.monto ?? '') : cuotaInicial ? Number(cuotaInicial.restante).toFixed(2) : '';
+const conceptoInicial = enviado ? (enviado.concepto ?? '') : cuotaInicial ? `Mensualidad ${cuotaInicial.numero}` : '';
+const metodoInicial = enviado && esMetodoPago(enviado.metodo ?? '') ? (enviado.metodo as string) : METODOS_PAGO[0];
+const fechaInicial = enviado?.pagado_el || hoyEnMexico();
+const notaInicial = enviado?.nota ?? '';
 
-// Consultorio del pago: se propone el del paciente si va a uno solo.
-let consultorios: Consultorio[] = [];
-let consultorioInicial: string | null = null;
-try {
-  consultorios = await listarConsultorios(supabase, { soloActivos: true });
-  if (pacienteId) {
+// Consultorio del pago: lo que se eligió si el envío falló; si no, el del
+// paciente cuando va a uno solo (si va a varios no se adivina).
+let consultorioInicial: string | null = aConsultorioOpcional(enviado?.consultorio_id ?? null);
+if (!consultorioInicial && !enviado && pacienteId && !falloConsultorios) {
+  try {
     const suyos = await deUnPaciente(supabase, pacienteId);
     if (suyos.length === 1) consultorioInicial = suyos[0] ?? null;
+  } catch (e) {
+    console.error('[admin] no se pudieron cargar los consultorios del paciente:', e instanceof Error ? e.message : 'desconocido');
   }
-} catch (e) {
-  console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
 }
 
 const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
@@ -187,7 +219,7 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
         </div>
       </div>
     ) : (
-      <form method="post" class="agenda-layout" data-pago>
+      <form method="post" class="agenda-layout" data-pago data-reenviado={enviado ? "1" : undefined}>
         <section class="panel">
           <div class="field">
             <label for="paciente_id">Paciente</label>
@@ -260,9 +292,9 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
             <fieldset class="field" style="border: 0; padding: 0; margin: 0 0 18px">
               <legend style="font-size: 14px; font-weight: 600; margin-bottom: 7px; padding: 0">Método</legend>
               <div class="seg seg--lleno">
-                {METODOS_PAGO.map((valor, i) => (
+                {METODOS_PAGO.map((valor) => (
                   <label>
-                    <input type="radio" name="metodo" value={valor} checked={i === 0} />
+                    <input type="radio" name="metodo" value={valor} checked={valor === metodoInicial} />
                     {ETIQUETA_METODO_PAGO[valor]}
                   </label>
                 ))}
@@ -270,11 +302,17 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
             </fieldset>
             <div class="field">
               <label for="pagado_el">Fecha del pago</label>
-              <input id="pagado_el" name="pagado_el" type="date" value={hoyEnMexico()} />
+              <input id="pagado_el" name="pagado_el" type="date" value={fechaInicial} />
             </div>
           </div>
 
-          <CampoConsultorio consultorios={consultorios} seleccionado={consultorioInicial} />
+          <CampoConsultorio
+            consultorios={consultorios}
+            seleccionado={consultorioInicial}
+            incluirCerrados
+            requerido={exigeConsultorio}
+            fallo={falloConsultorios}
+          />
 
           <div class="field">
             <label for="concepto">Concepto</label>
@@ -283,7 +321,7 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
 
           <div class="field" style="margin-bottom: 0">
             <label for="nota">Nota</label>
-            <textarea id="nota" name="nota" rows="2" maxlength="1000" placeholder="Referencia de la transferencia" />
+            <textarea id="nota" name="nota" rows="2" maxlength="1000" placeholder="Referencia de la transferencia">{notaInicial}</textarea>
           </div>
         </section>
 
@@ -362,8 +400,9 @@ const volverAqui = encodeURIComponent(`/admin/pagos/nuevo`);
 
       // Monto y concepto se rellenan solos al elegir una tarjeta, pero solo
       // mientras nadie los haya tocado a mano.
-      let montoTocado = false;
-      let conceptoTocado = false;
+      const reenviado = form.hasAttribute('data-reenviado');
+      let montoTocado = reenviado;
+      let conceptoTocado = reenviado;
       monto?.addEventListener('input', () => { montoTocado = true; pintar(); });
       concepto?.addEventListener('input', () => { conceptoTocado = true; });
 

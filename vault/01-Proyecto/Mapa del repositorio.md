@@ -1,7 +1,7 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 81bec4f07a53
+hash: d9b0af82b18a
 actualizado: 2026-12-07
 tags:
   - proyecto
@@ -67,7 +67,7 @@ Archivos sueltos en la raíz:
 
 ## `src/components/admin/` — panel
 
-`AvisoContactado.astro` (88) · `CampoConsultorio.astro` (37) · `CamposPaciente.astro` (93) · `CobroRapido.astro` (57) · `Icono.astro` (51) · `NavPanel.astro` (104) · `Paginacion.astro` (85) · `Recibo.astro` (110) · `SelectorConsultorios.astro` (51)
+`AvisoContactado.astro` (88) · `CampoConsultorio.astro` (77) · `CamposPaciente.astro` (93) · `CobroRapido.astro` (57) · `Icono.astro` (51) · `NavPanel.astro` (104) · `Paginacion.astro` (85) · `Recibo.astro` (110) · `SelectorConsultorios.astro` (51)
 
 ## `scripts/`
 
