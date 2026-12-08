@@ -27,6 +27,15 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-07 — Consultorios que no aparecían al registrar un pago
+
+- **Objetivo**: que el selector de consultorio del pago ofrezca todos y no se pierda en silencio.
+- **Causa**: `pagos/nuevo` pedía solo consultorios activos (Jalisco estaba cerrado) y, si la carga fallaba, el campo desaparecía sin aviso. Tras un error al guardar se recalculaba el consultorio y se perdían paciente, monto y método.
+- **Cambios**: `CampoConsultorio.astro` (props `incluirCerrados`, `requerido`, `fallo`; grupo «Cerrados»), `pagos/nuevo.astro` (carga todos, exige consultorio si hay alguno, conserva lo enviado), `agenda/nueva.astro` (aviso si falla la carga). Ver [[Pacientes y cobranza]].
+- **Decisión**: el pago exige consultorio solo si hay consultorios y la carga salió bien. Agenda sigue ofreciendo solo activos. «Marcar pagado» en `pagos/index` no se tocó: guarda el consultorio solo si el paciente tiene uno.
+- **Verificación**: `pnpm check`, `pnpm build` y `pnpm verify:build` pasan. No se corrieron E2E ni se probó en navegador con sesión.
+- **Pendiente**: 30 de 34 pagos y 6 de 7 pacientes siguen sin consultorio; asignarlos a mano. Probar con la doctora y con recepción.
+
 ## 2026-12-07 — Expediente clínico del paciente
 
 - **Objetivo**: capturar por paciente la historia clínica, el consentimiento informado (con firma en pantalla), las indicaciones y las notas de evolución que la doctora llevaba en Word.

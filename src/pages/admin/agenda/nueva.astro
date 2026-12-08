@@ -59,6 +59,7 @@ if (solicitudId) {
 /** Consultorios que se ofrecen, y el que viene marcado de entrada. */
 let consultorios: Consultorio[] = [];
 let consultorioInicial: string | null = null;
+let falloConsultorios = false;
 try {
   consultorios = await listarConsultorios(supabase, { soloActivos: true });
   // Si el paciente va a un solo consultorio, ese es el que se propone. Con
@@ -68,6 +69,7 @@ try {
     if (suyos.length === 1) consultorioInicial = suyos[0] ?? null;
   }
 } catch (e) {
+  falloConsultorios = true;
   console.error('[admin] no se pudieron cargar los consultorios:', e instanceof Error ? e.message : 'desconocido');
 }
 
@@ -266,7 +268,7 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
               ))}
             </select>
           </div>
-          <CampoConsultorio consultorios={consultorios} seleccionado={consultorioInicial} />
+          <CampoConsultorio consultorios={consultorios} seleccionado={consultorioInicial} fallo={falloConsultorios} />
           <div class="field">
             <label for="duracion_min">Duración (minutos)</label>
             <input id="duracion_min" name="duracion_min" type="number" min="5" max="480" step="5" required value={duracionInicial} />

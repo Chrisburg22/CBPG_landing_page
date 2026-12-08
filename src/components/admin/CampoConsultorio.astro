@@ -3,35 +3,75 @@
  * Un solo consultorio para una cita o un pago: el de ese día, el de ese cobro.
  *
  * Se ofrecen los activos, más el ya guardado aunque se haya cerrado, para que
- * editar una cita vieja no lo borre en silencio. Sin consultorios dados de alta
- * el campo no estorba: se omite.
+ * editar una cita vieja no lo borre en silencio. Con `incluirCerrados` los
+ * cerrados también se pueden elegir (en un grupo aparte): un pago atrasado puede
+ * ser de un consultorio que ya cerró.
+ *
+ * `fallo` avisa de que la lista no pudo cargarse: sin él el campo desaparecería
+ * y el registro se guardaría sin consultorio sin que nadie lo notara. Sin
+ * consultorios dados de alta el campo no estorba: se omite.
  */
 import type { Consultorio } from '@/lib/supabase/tipos';
 
 interface Props {
   consultorios: Consultorio[];
   seleccionado?: string | null;
+  /** También ofrece los cerrados, en un grupo «Cerrados». */
+  incluirCerrados?: boolean;
+  /** Obliga a elegir uno; solo tiene efecto si hay alguno que elegir. */
+  requerido?: boolean;
+  /** La lista no se pudo cargar. */
+  fallo?: boolean;
 }
 
-const { consultorios, seleccionado = null } = Astro.props as Props;
-const visibles = consultorios.filter((c) => c.activo || c.id === seleccionado);
+const {
+  consultorios,
+  seleccionado = null,
+  incluirCerrados = false,
+  requerido = false,
+  fallo = false,
+} = Astro.props as Props;
+
+const abiertos = consultorios.filter((c) => c.activo);
+const cerrados = consultorios.filter((c) => !c.activo && (incluirCerrados || c.id === seleccionado));
+const hay = abiertos.length + cerrados.length > 0;
 ---
 
 {
-  visibles.length > 0 && (
+  fallo ? (
     <div class="field">
-      <label for="consultorio_id">Consultorio</label>
-      <select id="consultorio_id" name="consultorio_id">
-        <option value="" selected={!seleccionado}>
-          Sin asignar
-        </option>
-        {visibles.map((c) => (
-          <option value={c.id} selected={c.id === seleccionado}>
-            {c.nombre}
-            {!c.activo ? ' (cerrado)' : ''}
-          </option>
-        ))}
-      </select>
+      <label>Consultorio</label>
+      <p class="aviso aviso--error" role="alert" style="margin: 0">
+        <span class="aviso__texto">
+          No pudimos cargar los consultorios. Recarga la página antes de guardar para no dejarlo sin
+          asignar.
+        </span>
+      </p>
     </div>
+  ) : (
+    hay && (
+      <div class="field">
+        <label for="consultorio_id">Consultorio</label>
+        <select id="consultorio_id" name="consultorio_id" required={requerido}>
+          <option value="" selected={!seleccionado}>
+            {requerido ? 'Elige un consultorio…' : 'Sin asignar'}
+          </option>
+          {abiertos.map((c) => (
+            <option value={c.id} selected={c.id === seleccionado}>
+              {c.nombre}
+            </option>
+          ))}
+          {cerrados.length > 0 && (
+            <optgroup label="Cerrados">
+              {cerrados.map((c) => (
+                <option value={c.id} selected={c.id === seleccionado}>
+                  {c.nombre} (cerrado)
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </div>
+    )
   )
 }
