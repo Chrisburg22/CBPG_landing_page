@@ -171,7 +171,8 @@ const diaDeLaFranja = cuandoInicial.slice(0, 10);
 const { ocupado, google: errorGoogleFranja } = await ocupacionDelDia(supabase, diaDeLaFranja).catch(
   () => ({ ocupado: [] as Hueco[], google: '' })
 );
-const hayGoogleEnFranja = ocupado.some((o) => o.origen === 'google');
+const hayGoogleEnFranja = ocupado.some((o) => o.origen === 'google' && o.ocupa);
+const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 
 const JORNADA = (CIERRE - APERTURA) * 60;
 const pct = (minutos: number) =>
@@ -248,12 +249,49 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
 
       <section class="panel" aria-labelledby="titulo-cuando">
         <h2 class="panel__titulo" id="titulo-cuando">¿Cuándo?</h2>
-        <div class="campos">
-          <div class="field">
-            <label for="inicia_en">Fecha y hora</label>
-            <input id="inicia_en" name="inicia_en" type="datetime-local" required value={cuandoInicial} />
-            <span class="field__ayuda">Hora de Ciudad de México.</span>
-          </div>
+        <div class="field">
+          <label for="inicia_en">Fecha y hora</label>
+          {/* `data-ui="en-linea"`: el calendario se ve siempre, sin abrir nada.
+              Sin JavaScript queda el campo nativo y todo sigue funcionando. */}
+          <input
+            id="inicia_en"
+            name="inicia_en"
+            type="datetime-local"
+            required
+            value={cuandoInicial}
+            data-ui="en-linea"
+            data-hora-min="7"
+            data-hora-max="21"
+          />
+          <span class="field__ayuda">
+            Hora de Ciudad de México. Puntos bajo el día: <span class="marca-cita" aria-hidden="true"></span> citas
+            del panel, <span class="marca-google" aria-hidden="true"></span> eventos de Google Calendar. Las horas
+            rayadas ya tienen algo.
+          </span>
+        </div>
+
+        <div class="agendado" data-agendado>
+          <h3 class="agendado__titulo" data-agendado-titulo>Agendado el {diaLargo(diaDeLaFranja, false)}</h3>
+          <ul class="agendado__lista" data-agendado-lista>
+            {
+              ocupado.map((o) => (
+                <li class={`agendado__item agendado__item--${o.origen} ${o.ocupa ? '' : 'agendado__item--libre'}`}>
+                  <span class="agendado__hora">{o.todoElDia ? 'Todo el día' : `${hhmm(o.inicio)}–${hhmm(o.fin)}`}</span>
+                  <span class="agendado__que">{o.titulo}</span>
+                  <span class="agendado__origen">{o.origen === 'google' ? 'Google Calendar' : 'Panel'}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="field__ayuda" data-agendado-vacio hidden={ocupado.length > 0}>
+            Nada agendado ese día.
+          </p>
+          <p class="field__ayuda" data-agendado-error hidden={!errorGoogleFranja}>
+            No se pudo leer Google Calendar: solo se ven las citas del panel.
+          </p>
+        </div>
+
+        <div class="campos" style="margin-top: 20px">
           <div class="field">
             <label for="tipo">Tipo</label>
             <select id="tipo" name="tipo">
@@ -289,7 +327,7 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
           </div>
           <div class="ocupacion" data-ocupacion data-sin-google={errorGoogleFranja ? '1' : undefined} aria-hidden="true">
             {
-              ocupado.map((o) => (
+              ocupado.filter((o) => o.ocupa).map((o) => (
                 <span
                   class={`ocupacion__ocupado ${o.origen === 'google' ? 'ocupacion__ocupado--google' : ''}`}
                   data-ocupado={o.origen}
@@ -307,7 +345,6 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
           <p class="field__ayuda" data-ocupacion-texto aria-live="polite">
             Gris: ya ocupado.{hayGoogleEnFranja && ' Rayado: evento del calendario de Google.'}
             {ocupado.length === 0 ? ' Ese día no tiene citas.' : ''}
-            {errorGoogleFranja && ' No se pudo leer Google Calendar: solo se ven las citas del panel.'}
           </p>
         </div>
 
@@ -359,21 +396,37 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
       const nueva = franja?.querySelector('[data-nueva]');
       const texto = document.querySelector('[data-ocupacion-texto]');
       const titulo = document.querySelector('[data-ocupacion-titulo]');
+      const lista = document.querySelector('[data-agendado-lista]');
+      const tituloLista = document.querySelector('[data-agendado-titulo]');
+      const vacio = document.querySelector('[data-agendado-vacio]');
+      const avisoError = document.querySelector('[data-agendado-error]');
       if (!campoCuando || !campoDuracion || !franja || !nueva) return;
 
       const jornada = (cierre - apertura) * 60;
       const pct = (m) => Math.max(0, Math.min(100, ((m - apertura * 60) / jornada) * 100));
-      let ocupado = [...franja.querySelectorAll('[data-ocupado]')].map((el) => {
-        const left = parseFloat(el.style.left);
-        const width = parseFloat(el.style.width);
-        return {
-          inicio: apertura * 60 + (left / 100) * jornada,
-          fin: apertura * 60 + ((left + width) / 100) * jornada,
-          origen: el.dataset.ocupado || 'cita',
-        };
-      });
+      const hhmm = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+      const fechaLarga = (dia) =>
+        new Date(`${dia}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+
+      /** Todo lo del día elegido (citas y Google), con hora y título. */
+      let ocupado = [];
       let sinGoogle = !!franja.dataset.sinGoogle;
-      let diaActual = (campoCuando.value || '').slice(0, 10);
+      let diaActual = '';
+      /** Cuentas por día del mes visible, para los puntos del calendario. */
+      const dias = {};
+      const mesesPedidos = new Set();
+
+      // El calendario en línea pregunta aquí qué hay cada día y cada hora.
+      campoCuando.uiAnotar = {
+        dia: (k) => dias[k] ?? null,
+        hora: (k, h) => {
+          if (k !== diaActual) return null;
+          const desde = h * 60;
+          const choques = ocupado.filter((o) => o.ocupa && o.inicio < desde + 60 && o.fin > desde);
+          return choques.length ? choques.map((o) => o.titulo).join(', ') : null;
+        },
+      };
+      const repintarCalendario = () => campoCuando.dispatchEvent(new Event('ui:repintar'));
 
       function pintar() {
         const valor = campoCuando.value || '';
@@ -388,16 +441,55 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
         nueva.hidden = false;
         nueva.style.left = `${pct(inicio)}%`;
         nueva.style.width = `${Math.max(0.6, pct(fin) - pct(inicio))}%`;
-        const choca = ocupado.some((o) => inicio < o.fin && fin > o.inicio);
+        const choques = ocupado.filter((o) => o.ocupa && inicio < o.fin && fin > o.inicio);
         const fueraHorario = inicio < apertura * 60 || fin > cierre * 60;
-        nueva.classList.toggle('ocupacion__nueva--choca', choca);
+        nueva.classList.toggle('ocupacion__nueva--choca', choques.length > 0);
         if (texto) {
-          texto.textContent = choca
-            ? `Rojo: se cruza con ${ocupado.some((o) => o.origen === 'google' && inicio < o.fin && fin > o.inicio) ? 'un evento del calendario de Google' : 'otra cita'}. Puedes guardarla igual si es a propósito.`
+          const hayGoogle = ocupado.some((o) => o.origen === 'google' && o.ocupa);
+          texto.textContent = choques.length
+            ? `Rojo: se cruza con ${choques.map((o) => o.titulo).join(', ')}. Puedes guardarla igual si es a propósito.`
             : fueraHorario
               ? 'Queda fuera del horario del consultorio.'
-              : `Gris: ya ocupado.${ocupado.some((o) => o.origen === 'google') ? ' Rayado: evento del calendario de Google.' : ''} Arcilla: la cita que estás creando. No choca con nada.${sinGoogle ? ' (No se pudo leer Google Calendar.)' : ''}`;
+              : `Gris: ya ocupado.${hayGoogle ? ' Rayado: evento del calendario de Google.' : ''} Arcilla: la cita que estás creando. No choca con nada.`;
         }
+      }
+
+      function pintarDia(dia) {
+        // Franja: solo lo que ocupa.
+        for (const el of franja.querySelectorAll('[data-ocupado]')) el.remove();
+        for (const o of ocupado.filter((x) => x.ocupa)) {
+          const el = document.createElement('span');
+          el.className = o.origen === 'google' ? 'ocupacion__ocupado ocupacion__ocupado--google' : 'ocupacion__ocupado';
+          el.dataset.ocupado = o.origen;
+          el.style.left = `${pct(o.inicio)}%`;
+          el.style.width = `${pct(o.fin) - pct(o.inicio)}%`;
+          franja.prepend(el);
+        }
+        if (titulo) titulo.textContent = `Ocupación del ${fechaLarga(dia)}`;
+
+        // Lista «Agendado ese día»: textContent siempre, nunca HTML con títulos.
+        if (lista) {
+          lista.replaceChildren(
+            ...ocupado.map((o) => {
+              const li = document.createElement('li');
+              li.className = `agendado__item agendado__item--${o.origen}${o.ocupa ? '' : ' agendado__item--libre'}`;
+              for (const [clase, valor] of [
+                ['agendado__hora', o.todoElDia ? 'Todo el día' : `${hhmm(o.inicio)}–${hhmm(o.fin)}`],
+                ['agendado__que', o.titulo],
+                ['agendado__origen', o.origen === 'google' ? 'Google Calendar' : 'Panel'],
+              ]) {
+                const span = document.createElement('span');
+                span.className = clase;
+                span.textContent = valor;
+                li.append(span);
+              }
+              return li;
+            })
+          );
+        }
+        if (tituloLista) tituloLista.textContent = `Agendado el ${fechaLarga(dia)}`;
+        if (vacio) vacio.hidden = ocupado.length > 0;
+        if (avisoError) avisoError.hidden = !sinGoogle;
       }
 
       async function recargar() {
@@ -405,34 +497,40 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia === diaActual) return pintar();
         diaActual = dia;
         franja.setAttribute('aria-busy', 'true');
-        if (texto) texto.textContent = 'Consultando la ocupación de ese día…';
+        if (texto) texto.textContent = 'Consultando lo agendado ese día…';
         try {
           const r = await fetch(`/admin/agenda/ocupacion?dia=${dia}`, { headers: { accept: 'application/json' } });
           if (!r.ok) throw new Error(String(r.status));
           const datos = await r.json();
+          if (dia !== diaActual) return; // ya se eligió otro día
           ocupado = datos.ocupado ?? [];
           sinGoogle = !!datos.googleError;
-          for (const el of franja.querySelectorAll('[data-ocupado]')) el.remove();
-          for (const o of ocupado) {
-            const el = document.createElement('span');
-            el.className = o.origen === 'google' ? 'ocupacion__ocupado ocupacion__ocupado--google' : 'ocupacion__ocupado';
-            el.dataset.ocupado = o.origen ?? 'cita';
-            el.style.left = `${pct(o.inicio)}%`;
-            el.style.width = `${pct(o.fin) - pct(o.inicio)}%`;
-            franja.prepend(el);
-          }
-          if (titulo) {
-            const fecha = new Date(`${dia}T12:00:00`);
-            titulo.textContent = `Ocupación del ${fecha.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}`;
-          }
+          pintarDia(dia);
         } catch {
           ocupado = [];
-          if (texto) texto.textContent = 'No se pudo consultar la ocupación de ese día.';
+          if (texto) texto.textContent = 'No se pudo consultar lo agendado ese día.';
         } finally {
           franja.removeAttribute('aria-busy');
         }
+        repintarCalendario();
         pintar();
       }
+
+      async function cargarMes(anio, mes) {
+        const k = `${anio}-${String(mes).padStart(2, '0')}`;
+        if (mesesPedidos.has(k)) return;
+        mesesPedidos.add(k);
+        try {
+          const r = await fetch(`/admin/agenda/ocupacion?mes=${k}`, { headers: { accept: 'application/json' } });
+          if (!r.ok) throw new Error(String(r.status));
+          const datos = await r.json();
+          Object.assign(dias, datos.dias ?? {});
+          repintarCalendario();
+        } catch {
+          mesesPedidos.delete(k); // se reintenta la próxima vez que se enseñe
+        }
+      }
+      campoCuando.addEventListener('ui:mes', (e) => cargarMes(e.detail.anio, e.detail.mes));
 
       if (atajos) {
         atajos.hidden = false;
@@ -450,7 +548,13 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
       }
       campoCuando.addEventListener('change', recargar);
       campoCuando.addEventListener('input', pintar);
-      pintar();
+
+      // El día inicial ya viene pintado del servidor; se pide igual para tener
+      // los títulos que marcan las horas ocupadas en el calendario.
+      recargar();
+      // Por si el calendario ya avisó del mes antes de que esto escuchara.
+      const inicial = (campoCuando.value || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(inicial)) cargarMes(Number(inicial.slice(0, 4)), Number(inicial.slice(5, 7)));
     })();
   </script>
 </AdminLayout>

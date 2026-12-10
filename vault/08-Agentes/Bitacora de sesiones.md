@@ -27,6 +27,28 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-10 — Calendario siempre visible en «Nueva cita», con lo agendado
+
+- **Objetivo**: que en «Nueva cita» el calendario se vea directamente (no un
+  campo que lo abre) y que muestre lo agendado, incluido el calendario
+  compartido de Google.
+- **Cambios**: modo `data-ui="en-linea"` en `src/scripts/ui/datepicker.ts`,
+  con marcas por día y por hora (`uiAnotar`, eventos `ui:mes` y
+  `ui:repintar`). `src/lib/ocupacion.ts` devuelve títulos y añade
+  `resumenDelMes`; `GET /admin/agenda/ocupacion` acepta `?mes=`. En
+  `nueva.astro`: calendario en línea, lista «Agendado el …» y aviso de choque
+  con el nombre de lo que se cruza. Ver [[Google Calendar]].
+- **Decisión**: los títulos sí viajan en la respuesta de ocupación (doctora y
+  recepción ya los ven en la agenda); notas, teléfonos y descripciones no. La
+  lista se pinta con `textContent`, nunca con HTML. Lo «Disponible» de Google
+  se lista pero no ocupa.
+- **Verificación**: `pnpm check`, `pnpm build`, `pnpm verify:build`,
+  `google.spec.ts`/`roles.spec.ts`; capturas a 640 y 390 px con datos
+  simulados (puntos, horas rayadas, lista y choque). E2E con Supabase sin
+  correr: no había `.env`.
+- **Pendiente**: `pnpm test` completo. Reprogramar (`/admin/agenda/[id]`)
+  sigue con el selector emergente.
+
 ## 2026-12-10 — Leer el calendario compartido de Google en la agenda
 
 - **Objetivo**: que la agenda del panel muestre lo que la doctora apunta en su

@@ -1,7 +1,7 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 77a5e354c12f
+hash: 340f9184cfca
 actualizado: 2026-12-10
 tags:
   - proyecto
@@ -51,7 +51,7 @@ Archivos sueltos en la raíz:
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (223) · `cobranza.ts` (106) · `consultorios.ts` (221) · `contacto-directo.ts` (112) · `expediente.ts` (208) · `formato.ts` (145) · `historia-clinica.ts` (483) · `horario.ts` (109) · `metricas.ts` (199) · `ocupacion.ts` (49) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (332) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (223) · `cobranza.ts` (106) · `consultorios.ts` (221) · `contacto-directo.ts` (112) · `expediente.ts` (208) · `formato.ts` (145) · `historia-clinica.ts` (483) · `horario.ts` (109) · `metricas.ts` (199) · `ocupacion.ts` (113) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (332) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 

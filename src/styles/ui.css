@@ -789,3 +789,43 @@
   .ui-scrim { animation: none; }
   .btn:active { transform: none !important; }
 }
+
+/* Calendario en línea (`data-ui="en-linea"`): siempre visible, en el flujo del
+   formulario, sin ventana emergente. Ocupa el ancho de su contenedor. */
+.ui-picker--en-linea { display: flex; flex-direction: column; gap: 8px; }
+.ui-cal__valor { margin: 0; font-size: var(--text-md); font-weight: 600; color: var(--ink); }
+.ui-cal__valor::first-letter { text-transform: uppercase; }
+.ui-cal__valor[aria-invalid='true'] { color: var(--bad-700); }
+.ui-cal--en-linea {
+  width: 100%;
+  overflow: visible;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--ui-radius) + 4px);
+}
+.ui-cal--en-linea .ui-cal__pie { position: static; margin-bottom: -12px; background: none; }
+@media (min-width: 640px) {
+  .ui-cal--hora.ui-cal--en-linea { width: 100%; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+
+/* Marcas de lo agendado: puntos bajo el número del día. */
+.ui-dia__marcas {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  display: flex;
+  gap: 3px;
+  transform: translateX(-50%);
+}
+.ui-dia__marca { display: block; width: 5px; height: 5px; background: var(--clay-500); border-radius: 50%; }
+.ui-dia__marca--google { background: var(--ink-soft); }
+/* El punto de «hoy» se aparta para no taparse con las marcas. */
+.ui-dia.hoy.con-marcas::after { bottom: auto; top: 4px; }
+.ui-dia[aria-pressed='true'] .ui-dia__marca { background: var(--ui-on-primary); }
+.ui-dia[aria-pressed='true'] .ui-dia__marca--google { opacity: 0.7; }
+
+/* Hora que ya tiene algo: rayada, para no depender solo del color. */
+.ui-h--ocupada:not([aria-pressed='true']) {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, var(--line) 5px 7px);
+  color: var(--ink-soft);
+}

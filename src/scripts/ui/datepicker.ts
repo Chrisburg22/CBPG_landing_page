@@ -10,6 +10,15 @@
  * Teclado en el mes: flechas ±1 día / ±1 semana, RePág/AvPág cambian de mes,
  * Inicio/Fin van al lunes y al domingo. La hora (solo en fecha y hora) se
  * elige con botones de hora y de minutos de 5 en 5.
+ *
+ * `data-ui="en-linea"`: el calendario se dibuja siempre visible debajo de la
+ * etiqueta, sin botón ni ventana emergente. Es el modo del formulario de cita,
+ * donde elegir el día ES la tarea.
+ *
+ * Marcas: quien use el calendario puede anotar días y horas (p. ej. lo ya
+ * agendado) poniendo `uiAnotar` en el input y lanzando `ui:repintar`. El
+ * calendario avisa con `ui:mes` (detalle `{ anio, mes }`) cada vez que se
+ * enseña otro mes, para que se puedan pedir sus marcas.
  */
 import { diaEnMexico } from '@/lib/tiempo';
 import { abrirPop, idUnico, ICONO_CALENDARIO, ICONO_DER, ICONO_IZQ, type Pop } from './popover';
@@ -40,20 +49,32 @@ function mesMas(f: Dia, meses: number): Dia {
   const m = (total % 12) + 1;
   return { a, m, d: Math.min(f.d, diasDelMes(a, m)) };
 }
+const escapar = (t: string) =>
+  t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const hora12 = (h: number, min: number) => `${h % 12 || 12}:${dos(min)} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+
+/** Lo que un día o una hora tiene encima, para dibujarlo en el calendario. */
+export interface Anotador {
+  /** Cuántas cosas hay ese día, por origen. `null`/ceros: nada. */
+  dia?: (clave: string) => { citas: number; google: number } | null;
+  /** Descripción breve si esa hora del día elegido ya tiene algo. */
+  hora?: (diaClave: string, hora: number) => string | null;
+}
+export type InputAnotado = HTMLInputElement & { uiAnotar?: Anotador };
 
 function textoDia(f: Dia): string {
   return `${DIAS_CORTOS[diaSemana(f.a, f.m, f.d)]} ${f.d} ${MESES_CORTOS[f.m - 1]} ${f.a}`;
 }
 
-export function mejorarFecha(input: HTMLInputElement) {
+export function mejorarFecha(input: InputAnotado) {
   if (input.dataset.uiListo || input.dataset.ui === 'nativo') return;
   const conHora = input.type === 'datetime-local';
   if (!conHora && input.type !== 'date') return;
   input.dataset.uiListo = '1';
+  const enLinea = input.dataset.ui === 'en-linea';
 
   const envoltura = document.createElement('div');
-  envoltura.className = 'ui-picker';
+  envoltura.className = enLinea ? 'ui-picker ui-picker--en-linea' : 'ui-picker';
   input.before(envoltura);
   envoltura.append(input);
 
@@ -62,13 +83,22 @@ export function mejorarFecha(input: HTMLInputElement) {
   const idValor = idUnico('ui-val');
   const placeholder = input.dataset.placeholder || (conHora ? 'Elige fecha y hora' : 'Elige una fecha');
 
-  const trigger = document.createElement('button');
-  trigger.type = 'button';
-  trigger.className = 'ui-trigger';
-  trigger.setAttribute('aria-haspopup', 'dialog');
-  trigger.setAttribute('aria-expanded', 'false');
-  if (etiqueta) trigger.setAttribute('aria-labelledby', `${etiqueta.id} ${idValor}`);
-  trigger.innerHTML = `<span class="ui-trigger__valor" id="${idValor}"></span>${ICONO_CALENDARIO}`;
+  // En línea no hay botón: el valor elegido se lee en un renglón encima del
+  // calendario. El elemento se sigue llamando `trigger` para no duplicar la
+  // lógica de pintar; en ese modo es un <p> sin comportamiento.
+  const trigger = document.createElement(enLinea ? 'p' : 'button') as HTMLButtonElement;
+  if (enLinea) {
+    trigger.className = 'ui-cal__valor';
+    trigger.setAttribute('aria-live', 'polite');
+    trigger.innerHTML = `<span class="ui-trigger__valor" id="${idValor}"></span>`;
+  } else {
+    trigger.type = 'button';
+    trigger.className = 'ui-trigger';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (etiqueta) trigger.setAttribute('aria-labelledby', `${etiqueta.id} ${idValor}`);
+    trigger.innerHTML = `<span class="ui-trigger__valor" id="${idValor}"></span>${ICONO_CALENDARIO}`;
+  }
   const valorEl = trigger.querySelector<HTMLElement>('.ui-trigger__valor')!;
   envoltura.append(trigger);
 
@@ -92,14 +122,19 @@ export function mejorarFecha(input: HTMLInputElement) {
     if (!f) valorEl.textContent = placeholder;
     else valorEl.textContent = conHora && h !== null ? `${textoDia(f)}, ${hora12(h, min)}` : textoDia(f);
     trigger.classList.toggle('es-vacio', !f);
-    trigger.disabled = input.disabled;
+    if (!enLinea) trigger.disabled = input.disabled;
   };
   pintar();
 
-  input.addEventListener('focus', () => trigger.focus());
+  /** En línea, el foco va al día elegido de la rejilla. */
+  const enfocarDia = () =>
+    envoltura.querySelector<HTMLElement>('.ui-dia[tabindex="0"]')?.focus({ preventScroll: false });
+
+  input.addEventListener('focus', () => (enLinea ? enfocarDia() : trigger.focus()));
   input.addEventListener('invalid', () => {
     trigger.setAttribute('aria-invalid', 'true');
-    trigger.focus();
+    if (enLinea) enfocarDia();
+    else trigger.focus();
   });
   input.addEventListener('change', () => {
     trigger.removeAttribute('aria-invalid');
@@ -112,7 +147,7 @@ export function mejorarFecha(input: HTMLInputElement) {
   let cerradoEn = 0;
 
   const abrir = () => {
-    if (trigger.disabled || pop) return;
+    if (!enLinea && (trigger.disabled || pop)) return;
     const hoy = partir(diaEnMexico(new Date()))!;
     const minD = input.min ? input.min.slice(0, 10) : '';
     const maxD = input.max ? input.max.slice(0, 10) : '';
@@ -130,7 +165,13 @@ export function mejorarFecha(input: HTMLInputElement) {
     const horaMax = Number(input.dataset.horaMax ?? 21);
 
     const raiz = document.createElement('div');
-    raiz.className = conHora ? 'ui-cal ui-cal--hora' : 'ui-cal';
+    raiz.className = [conHora ? 'ui-cal ui-cal--hora' : 'ui-cal', enLinea ? 'ui-cal--en-linea' : '']
+      .filter(Boolean)
+      .join(' ');
+    if (enLinea) {
+      raiz.setAttribute('role', 'group');
+      raiz.setAttribute('aria-label', etiqueta?.textContent?.replace('*', '').trim() || 'Calendario');
+    }
     raiz.innerHTML = `
       <div class="ui-cal__cabeza">
         <button type="button" class="ui-cal__mes" aria-live="polite"></button>
@@ -147,16 +188,28 @@ export function mejorarFecha(input: HTMLInputElement) {
     const horaEl = raiz.querySelector<HTMLElement>('.ui-hora');
     const pie = raiz.querySelector<HTMLElement>('.ui-cal__pie')!;
 
+    let propio = false;
     const aplicar = () => {
       if (!elegida) return;
       const base = clave(elegida.a, elegida.m, elegida.d);
       const valor = conHora ? `${base}T${dos(h ?? 9)}:${dos(min)}` : base;
       if (input.value !== valor) {
+        propio = true;
         input.value = valor;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
+        propio = false;
       }
       pintar();
+    };
+
+    /** Avisa del mes visible, una vez por mes, para que se pidan sus marcas. */
+    let mesAvisado = '';
+    const avisarMes = () => {
+      const k = `${foco.a}-${dos(foco.m)}`;
+      if (k === mesAvisado) return;
+      mesAvisado = k;
+      input.dispatchEvent(new CustomEvent('ui:mes', { detail: { anio: foco.a, mes: foco.m } }));
     };
 
     const pintarHora = () => {
@@ -169,7 +222,11 @@ export function mejorarFecha(input: HTMLInputElement) {
       horaEl.innerHTML = `
         <p class="ui-hora__titulo">Hora</p>
         <div class="ui-hora__horas" role="group" aria-label="Hora">
-          ${horas.map((x) => `<button type="button" class="ui-h" data-h="${x}" aria-pressed="${x === h}">${x % 12 || 12} ${x < 12 ? 'a. m.' : 'p. m.'}</button>`).join('')}
+          ${horas.map((x) => {
+            const nota = elegida ? input.uiAnotar?.hora?.(clave(elegida.a, elegida.m, elegida.d), x) : null;
+            const texto = `${x % 12 || 12} ${x < 12 ? 'a. m.' : 'p. m.'}`;
+            return `<button type="button" class="ui-h${nota ? ' ui-h--ocupada' : ''}" data-h="${x}" aria-pressed="${x === h}"${nota ? ` title="${escapar(nota)}" aria-label="${texto}, ocupado: ${escapar(nota)}"` : ''}>${texto}</button>`;
+          }).join('')}
         </div>
         <p class="ui-hora__titulo">Minutos</p>
         <div class="ui-hora__mins" role="group" aria-label="Minutos">
@@ -183,7 +240,7 @@ export function mejorarFecha(input: HTMLInputElement) {
         ${!requerido && input.value ? '<button type="button" class="btn btn--enlace" data-acc="borrar">Borrar</button>' : '<span></span>'}
         <span style="display:inline-flex;gap:8px">
           <button type="button" class="btn btn--ghost btn--chico" data-acc="hoy">Hoy</button>
-          ${conHora ? '<button type="button" class="btn btn--primary btn--chico" data-acc="listo">Listo</button>' : ''}
+          ${conHora && !enLinea ? '<button type="button" class="btn btn--primary btn--chico" data-acc="listo">Listo</button>' : ''}
         </span>`;
     };
 
@@ -226,12 +283,23 @@ export function mejorarFecha(input: HTMLInputElement) {
         const f = desplazar(inicio, i);
         const k = clave(f.a, f.m, f.d);
         const clases = ['ui-dia', f.m !== foco.m ? 'fuera' : '', k === kHoy ? 'hoy' : ''].filter(Boolean).join(' ');
-        celdas += `<button type="button" class="${clases}" data-d="${k}" tabindex="${k === kFoco ? 0 : -1}" aria-pressed="${k === kEleg}" ${k === kHoy ? 'aria-current="date"' : ''} ${fueraDeRango(k) ? 'disabled' : ''} aria-label="${DIAS[diaSemana(f.a, f.m, f.d)]} ${f.d} de ${MESES[f.m - 1]} de ${f.a}">${f.d}</button>`;
+        const marca = input.uiAnotar?.dia?.(k);
+        const citas = marca?.citas ?? 0;
+        const google = marca?.google ?? 0;
+        const resumen = [
+          citas ? `${citas} ${citas === 1 ? 'cita' : 'citas'}` : '',
+          google ? `${google} en Google Calendar` : '',
+        ].filter(Boolean).join(', ');
+        const puntos = citas || google
+          ? `<span class="ui-dia__marcas" aria-hidden="true">${citas ? '<i class="ui-dia__marca"></i>' : ''}${google ? '<i class="ui-dia__marca ui-dia__marca--google"></i>' : ''}</span>`
+          : '';
+        celdas += `<button type="button" class="${clases}${puntos ? ' con-marcas' : ''}" data-d="${k}" tabindex="${k === kFoco ? 0 : -1}" aria-pressed="${k === kEleg}" ${k === kHoy ? 'aria-current="date"' : ''} ${fueraDeRango(k) ? 'disabled' : ''} aria-label="${DIAS[diaSemana(f.a, f.m, f.d)]} ${f.d} de ${MESES[f.m - 1]} de ${f.a}${resumen ? `: ${resumen}` : ''}">${f.d}${puntos}</button>`;
       }
       cuerpo.innerHTML = `
         <div class="ui-cal__dias" aria-hidden="true">${CABECERA.map((c) => `<span class="ui-cal__dia-nombre">${c}</span>`).join('')}</div>
         <div class="ui-cal__rejilla">${celdas}</div>`;
       if (enfocar) cuerpo.querySelector<HTMLElement>(`[data-d="${kFoco}"]`)?.focus({ preventScroll: true });
+      avisarMes();
     };
 
     const pintarTodo = (enfocar = false) => {
@@ -331,6 +399,24 @@ export function mejorarFecha(input: HTMLInputElement) {
     });
 
     pintarTodo();
+
+    if (enLinea) {
+      envoltura.append(raiz);
+      // Quien anote días u horas pide repintar cuando llegan sus datos.
+      input.addEventListener('ui:repintar', () => pintarTodo());
+      // Un cambio que no vino del calendario (p. ej. un «reset») se refleja.
+      input.addEventListener('change', () => {
+        if (propio) return;
+        const nuevo = leer();
+        elegida = nuevo.f;
+        h = nuevo.h;
+        min = nuevo.min;
+        if (elegida) foco = elegida;
+        pintarTodo();
+      });
+      return;
+    }
+
     pop = abrirPop({
       ancla: trigger,
       contenido: raiz,
@@ -347,6 +433,11 @@ export function mejorarFecha(input: HTMLInputElement) {
     trigger.setAttribute('aria-expanded', 'true');
     pintarCuerpo(true);
   };
+
+  if (enLinea) {
+    abrir();
+    return;
+  }
 
   // Un clic fantasma (Espacio al elegir devuelve el foco al botón) no debe reabrirlo.
   trigger.addEventListener('click', (e) => {
