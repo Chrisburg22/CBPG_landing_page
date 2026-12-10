@@ -1561,3 +1561,53 @@ a.paginacion__enlace:hover { border-color: var(--ink); }
 @media (pointer: coarse) {
   .chip-rapido { min-height: var(--control); padding-inline: 14px; }
 }
+
+
+/* ---------- Carga entre pantallas ----------
+   Cada pantalla es una petición completa al servidor y consulta Supabase: con
+   mala señal tarda, y hasta ahora el panel se quedaba mudo. Al tocar un enlace
+   se dibuja una barra arriba y, si pasa de ~200 ms, el contenido se cambia por
+   un esqueleto. Las clases las pone el script de AdminLayout. */
+.carga-barra {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: calc(var(--z-nav) + 1);
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+.carga-barra.activa {
+  opacity: 1;
+  /* Avanza deprisa y se frena: nunca llega a 1 hasta que la página nueva reemplaza esta. */
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.1, 0.7, 0.2, 1), opacity var(--dur-fast);
+}
+.admin-main[data-cargando] > :not(.esqueleto) { display: none; }
+.esqueleto { display: grid; gap: var(--space-5); }
+/* En una rejilla el 70 % del ancho es circular y el bloque se colapsa: ancho propio. */
+.esqueleto > .skeleton--titulo { justify-self: start; width: min(320px, 70vw); }
+.esqueleto__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.esqueleto__fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) 80px; gap: var(--space-4); align-items: center; padding-block: var(--space-3); border-top: 1px solid var(--line); }
+@media (max-width: 719px) {
+  .esqueleto__kpis { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carga-barra.activa { transition: none; transform: scaleX(0.6); }
+}
+
+/* Franja de ocupación de «Nueva cita» mientras llega el día elegido. */
+.ocupacion[aria-busy='true'] { opacity: 0.6; }
+.ocupacion[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  transform: translateX(-100%);
+  animation: ui-shimmer 1.2s var(--ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocupacion[aria-busy='true']::after { display: none; }
+}

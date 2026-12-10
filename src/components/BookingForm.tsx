@@ -171,7 +171,7 @@ export default function BookingForm({ whatsappNumber }: BookingFormProps) {
           <span className="err" id="consentimiento-error" role="alert">{showErr('consentimiento') ? errors.consentimiento : ''}</span>
         </div>
 
-        <button type="submit" className="btn btn--primary btn--block" disabled={sending}>
+        <button type="submit" className="btn btn--primary btn--block" disabled={sending} aria-busy={sending || undefined}>
           {sending ? 'Enviando…' : 'Solicitar valoración'}
         </button>
 

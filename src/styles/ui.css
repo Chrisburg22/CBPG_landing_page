@@ -153,6 +153,88 @@
   .btn[aria-busy='true']::before { animation-duration: 2s; }
 }
 
+/* Solo para lectores de pantalla. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Carga: spinner y skeleton ----------
+   Dos primitivas para todo el sitio. El spinner es para esperas cortas y sin
+   forma (un botón, un dato suelto); el skeleton, para cuando ya se sabe qué
+   aparecerá y se quiere reservar su sitio sin que la página salte.
+   Ambos animan solo `transform` y `opacity`. */
+.spinner {
+  --spinner-tam: 20px;
+  display: inline-block;
+  flex: none;
+  width: var(--spinner-tam);
+  height: var(--spinner-tam);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ui-spin 0.7s linear infinite;
+}
+.spinner--sm { --spinner-tam: 14px; }
+.spinner--lg { --spinner-tam: 32px; border-width: 3px; }
+
+/* Texto de estado con spinner: «Consultando…». */
+.cargando {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--text-md);
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  background: var(--bg-deep);
+  border-radius: var(--radius-xs);
+  min-height: 1em;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: translateX(-100%);
+  animation: ui-shimmer 1.4s var(--ease-in-out) infinite;
+}
+.skeleton--linea { height: 14px; border-radius: 7px; }
+.skeleton--linea + .skeleton--linea { margin-top: var(--space-3); }
+.skeleton--corta { width: 40%; }
+.skeleton--media { width: 70%; }
+.skeleton--titulo { height: 30px; width: min(320px, 70%); border-radius: 8px; }
+.skeleton--circulo { width: 40px; height: 40px; border-radius: 50%; }
+.skeleton--bloque { height: 120px; border-radius: var(--radius-sm); }
+.skeleton--tarjeta {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+}
+.skeleton--tarjeta::after { display: none; }
+.skeleton--tarjeta > .skeleton::after { animation-delay: 0.1s; }
+
+@keyframes ui-shimmer { to { transform: translateX(100%); } }
+
+/* Sin movimiento no hay barrido: queda un bloque quieto que sigue indicando
+   que algo está por llegar. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; display: none; }
+  .spinner { animation-duration: 2s; }
+}
+
 /* ---------- 3 · Campo ---------- */
 .field { margin-bottom: 18px; }
 .field label {

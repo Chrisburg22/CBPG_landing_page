@@ -27,6 +27,23 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-09 — Skeletons y loaders
+
+- **Objetivo**: que ninguna espera quede muda.
+- **Cambios**: `ui.css` (`.spinner`, `.cargando`, `.skeleton*`, `.sr-only`, sin
+  movimiento si se pide reducirlo), `admin.css` (barra `.carga-barra`, esqueleto
+  de página, franja de ocupación en carga), `AdminLayout.astro` (script: barra al
+  tocar un enlace del panel y esqueleto del contenido pasados ~200 ms),
+  `BookingForm.tsx` (botón con `aria-busy`), `nueva.astro` (ocupación del día) y
+  `recibo/[id].astro` (botón de compartir PDF).
+- **Decisión**: el panel navega con páginas completas, no hay streaming; el
+  esqueleto es genérico (título, tres tarjetas, filas) y solo anima
+  `transform`/`opacity`. Los enlaces a PDF e impresión no lo disparan.
+- **Verificación**: `pnpm check`; en el panel real la barra sale al instante, el
+  esqueleto a ~200 ms y ambos se limpian al llegar la página.
+- **Pendiente**: esqueletos específicos por pantalla; fotos de la landing aún
+  sin marcador de carga animado.
+
 ## 2026-12-09 — Auditoría responsive de landing y panel
 
 - **Objetivo**: que landing y panel se vean bien de 320 a 1920 px.

@@ -163,6 +163,7 @@ const enlaceWhatsapp = pago
     boton?.addEventListener('click', async () => {
       const { pdf, archivo, titulo } = boton.dataset;
       boton.disabled = true;
+      boton.setAttribute('aria-busy', 'true');
       avisar('');
       try {
         const respuesta = await fetch(pdf, { credentials: 'same-origin' });
@@ -185,6 +186,7 @@ const enlaceWhatsapp = pago
         avisar('No pudimos preparar el PDF. Vuelve a intentarlo.', true);
       } finally {
         boton.disabled = false;
+        boton.removeAttribute('aria-busy');
       }
     });
   </script>

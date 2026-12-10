@@ -397,6 +397,8 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
         const dia = (campoCuando.value || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia === diaActual) return pintar();
         diaActual = dia;
+        franja.setAttribute('aria-busy', 'true');
+        if (texto) texto.textContent = 'Consultando la ocupación de ese día…';
         try {
           const r = await fetch(`/admin/agenda/ocupacion?dia=${dia}`, { headers: { accept: 'application/json' } });
           if (!r.ok) throw new Error(String(r.status));
@@ -418,6 +420,8 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
         } catch {
           ocupado = [];
           if (texto) texto.textContent = 'No se pudo consultar la ocupación de ese día.';
+        } finally {
+          franja.removeAttribute('aria-busy');
         }
         pintar();
       }

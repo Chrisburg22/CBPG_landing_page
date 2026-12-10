@@ -196,6 +196,66 @@ const sinAtender =
           }, 0);
         }
       });
+      // Carga entre pantallas: barra arriba al instante y esqueleto del contenido si
+      // la respuesta tarda más de ~200 ms. Sin JavaScript no pasa nada de esto y la
+      // navegación funciona igual. Un clic con modificador, `target`, `download`,
+      // ancla o el mismo destino no navega, así que no dispara la carga.
+      (function () {
+        const main = document.getElementById('contenido');
+        const barra = document.createElement('div');
+        barra.className = 'carga-barra';
+        barra.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(barra);
+        let espera = 0, tope = 0;
+        function esqueleto() {
+          const fila = '<div class="esqueleto__fila"><span class="skeleton skeleton--circulo"></span><span><span class="skeleton skeleton--linea skeleton--media"></span><span class="skeleton skeleton--linea skeleton--corta"></span></span><span class="skeleton skeleton--linea"></span></div>';
+          const kpi = '<span class="skeleton skeleton--tarjeta"><span class="skeleton skeleton--linea skeleton--corta"></span><span class="skeleton skeleton--titulo" style="margin-top:12px"></span></span>';
+          return '<div class="esqueleto" role="status" aria-live="polite"><span class="sr-only">Cargando…</span>'
+            + '<span class="skeleton skeleton--titulo"></span>'
+            + '<div class="esqueleto__kpis">' + kpi + kpi + kpi + '</div>'
+            + '<div class="skeleton--tarjeta skeleton">' + fila + fila + fila + fila + '</div></div>';
+        }
+        function empezar(conEsqueleto) {
+          barra.classList.add('activa');
+          if (conEsqueleto && main && !main.hasAttribute('data-cargando')) {
+            espera = setTimeout(() => {
+              main.setAttribute('data-cargando', '');
+              main.setAttribute('aria-busy', 'true');
+              main.insertAdjacentHTML('beforeend', esqueleto());
+            }, 200);
+          }
+          // Red de seguridad: si la navegación se cancela (descarga, 204), se limpia.
+          tope = setTimeout(terminar, 12000);
+        }
+        function terminar() {
+          clearTimeout(espera); clearTimeout(tope);
+          barra.classList.remove('activa');
+          if (main) {
+            main.removeAttribute('data-cargando');
+            main.removeAttribute('aria-busy');
+            main.querySelectorAll(':scope > .esqueleto').forEach((n) => n.remove());
+          }
+        }
+        document.addEventListener('click', (e) => {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+          if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+          const url = new URL(a.href, location.href);
+          if (url.origin !== location.origin || !url.pathname.startsWith('/admin')) return;
+          if (url.pathname === location.pathname && url.search === location.search) return;
+          if (/\/(pdf|imprimir)(\/|$)/.test(url.pathname) || a.hasAttribute('data-sin-carga')) return;
+          setTimeout(() => { if (!e.defaultPrevented) empezar(true); }, 0);
+        });
+        document.addEventListener('submit', (e) => {
+          const f = e.target;
+          if (!(f instanceof HTMLFormElement) || e.defaultPrevented) return;
+          // Los filtros (GET) cambian de pantalla: esqueleto. Los POST ya tienen su
+          // botón girando; basta la barra.
+          const get = (f.getAttribute('method') || 'get').toLowerCase() === 'get';
+          setTimeout(() => { if (!e.defaultPrevented && f.dataset.enviando !== 'bloqueado') empezar(get); }, 0);
+        });
+        window.addEventListener('pageshow', terminar);
+      })();
       // Volver con «atrás» restaura la página desde la caché del navegador con
       // el botón todavía desactivado. Se reactiva al volver a mostrarla, sin
       // recargar: recargar perdería lo tecleado en otro formulario de la página.
