@@ -2,8 +2,8 @@
 tipo: nota
 area: panel
 estado: verificado
-actualizado: 2026-10-27
-resumen: Integración opcional con Google Calendar, cifrado de tokens y estados de sincronización.
+actualizado: 2026-12-10
+resumen: Integración opcional con el calendario compartido de Google (escritura de citas y lectura de eventos), cifrado de tokens y estados de sincronización.
 fuentes:
   - src/lib/google/
   - src/pages/admin/integracion/
@@ -15,8 +15,13 @@ tags:
 
 # Google Calendar
 
-La agenda del panel es la **fuente de verdad**; Google es un espejo. Si Google
-falla, la cita sigue guardada y se reintenta.
+La agenda del panel es la **fuente de verdad** de las citas; Google es un espejo.
+Si Google falla, la cita sigue guardada y se reintenta.
+
+La doctora agenda en un **calendario de Google compartido**. Además de copiar ahí
+las citas, el panel **lee** ese calendario para que lo apuntado directamente en
+Google (comidas, congresos, días libres, citas tomadas por teléfono) también se
+vea y nadie agende encima.
 
 ## Conectar
 
@@ -44,6 +49,28 @@ funciona igual: las citas quedan con `google_sync = 'desactivada'`.
 - Un `401/403` no se arregla reintentando: hay que reconectar.
 - El botón «Google · N sin sincronizar» y «Reintentar ahora» recogen los errores.
 
+## Qué se lee del calendario
+
+`src/lib/google/lectura.ts` → `eventosDelCalendario(primerDia, ultimoDia)`.
+
+- **Agenda** (`/admin/agenda`): los eventos ajenos al panel se pintan en la
+  rejilla con estilo propio (borde gris, «Google Calendar») y abren el evento en
+  Google. Los de todo el día van en un aviso encima de la rejilla. No cuentan
+  como citas ni entran en los filtros.
+- **Nueva cita** (franja de ocupación y `GET /admin/agenda/ocupacion`): los
+  eventos ocupados salen rayados, y el aviso de choque dice si choca con un
+  evento de Google. La respuesta JSON da minutos y origen, nada de títulos.
+- Una cita del panel **no se cuenta dos veces**: los eventos que crea el panel
+  llevan `extendedProperties.private.origen = 'cbpg-panel'`, y además se
+  descartan los ids guardados en `citas.google_evento_id` (para eventos creados
+  antes de la marca).
+- Eventos marcados «Disponible» en Google se ven pero no ocupan la franja. Los
+  privados se muestran como «Ocupado», sin título. La descripción ni se pide.
+- La lectura va **en paralelo** con Supabase, con un límite de 4 s, y **nunca
+  tumba la página**: si Google falla o tarda, la agenda sale con las citas del
+  panel y un aviso. Un 401/403 se anota para pedir reconexión.
+- No hacen falta permisos nuevos: `calendar.events` ya permite leer.
+
 ## Qué se copia
 
 Tipo de cita, nombre, hora, duración y teléfono. **No** se copian las notas de la
@@ -63,9 +90,15 @@ agenda ni nada de pagos: el calendario lo ve todo el consultorio.
 actualizar, cancelar, error de Google, caída de red) y las conversiones de hora.
 No necesita una cuenta de Google.
 
-`playwright.movil.config.ts` y `playwright.manual.config.ts` **anulan** las
-credenciales de Google para no crear eventos reales durante la auditoría o la
-grabación del manual.
+También prueba la lectura: parámetros de la petición, conversión de eventos
+(con hora, todo el día, privados, «Disponible», del panel, cancelados),
+paginación, y cómo se colocan en la franja y en la rejilla.
+
+`playwright.config.ts`, `playwright.movil.config.ts` y
+`playwright.manual.config.ts` **anulan** las credenciales de Google: la
+integración apunta al calendario compartido real, y las citas `E2E` se copiarían
+ahí (la limpieza solo borra la fila en Supabase). Antes de 2026-12-10 la suite
+principal no las anulaba y dejó eventos de prueba en el calendario.
 
 ## Archivos
 
@@ -76,4 +109,7 @@ grabación del manual.
 | Guardado/lectura de tokens | `src/lib/google/almacen.ts` |
 | Evento y plan | `src/lib/google/plan.ts` |
 | Sincronización y reintentos | `src/lib/google/sincronizar.ts` |
+| Lectura del calendario | `src/lib/google/lectura.ts` |
+| Eventos ajenos → agenda (puro) | `src/lib/google/externos.ts` |
+| Ocupación de un día (citas + Google) | `src/lib/ocupacion.ts` |
 | Pantallas | `src/pages/admin/integracion/google.astro` y `google/` |

@@ -1,6 +1,5 @@
 import type { APIRoute } from 'astro';
-import { listarDelDia } from '@/lib/citas';
-import { partesEnMexico } from '@/lib/tiempo';
+import { ocupacionDelDia } from '@/lib/ocupacion';
 
 export const prerender = false;
 
@@ -12,8 +11,10 @@ export const prerender = false;
  * `checkOrigin`, que cubre formularios. Pasa por el middleware como el resto de
  * /admin, con la sesión y RLS de quien pregunta.
  *
- * Devuelve minutos desde medianoche en hora de México y nada más: ni nombres ni
- * teléfonos. La franja solo necesita saber qué está ocupado.
+ * Junta las citas del panel con los eventos del calendario compartido de Google
+ * (ver `src/lib/ocupacion.ts`). Devuelve minutos desde medianoche en hora de
+ * México y el origen de cada hueco, nada más: ni nombres, ni teléfonos, ni
+ * títulos de eventos. La franja solo necesita saber qué está ocupado.
  */
 export const GET: APIRoute = async ({ url, locals }) => {
   const dia = url.searchParams.get('dia') ?? '';
@@ -25,15 +26,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
   }
 
   try {
-    const citas = await listarDelDia(locals.supabase, dia);
-    const ocupado = citas
-      .filter((c) => c.estado !== 'cancelada')
-      .map((c) => {
-        const { hora, minuto } = partesEnMexico(new Date(c.inicia_en));
-        const inicio = hora * 60 + minuto;
-        return { id: c.id, inicio, fin: inicio + c.duracion_min };
-      });
-    return new Response(JSON.stringify({ ocupado }), {
+    const { ocupado, google } = await ocupacionDelDia(locals.supabase, dia);
+    return new Response(JSON.stringify({ ocupado, googleError: google !== '' }), {
       headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' },
     });
   } catch (e) {

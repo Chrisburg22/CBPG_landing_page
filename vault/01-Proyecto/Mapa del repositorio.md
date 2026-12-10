@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 8923df2c99dc
-actualizado: 2026-12-08
+hash: 77a5e354c12f
+actualizado: 2026-12-10
 tags:
   - proyecto
   - generado
@@ -15,7 +15,7 @@ tags:
 Estructura y tamaño del código, generada desde el árbol de archivos.
 Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 
-- **254 archivos** en las carpetas del proyecto.
+- **257 archivos** en las carpetas del proyecto.
 - Los números entre paréntesis son líneas, no KB.
 
 ## Raíz
@@ -28,12 +28,12 @@ Excluye `.git`, artefactos de build, dependencias y la propia bóveda.
 | `e2e/` | 24 |
 | `public/` | 11 |
 | `scripts/` | 8 |
-| `src/` | 124 |
+| `src/` | 127 |
 | `supabase/` | 11 |
 
 Archivos sueltos en la raíz:
 
-`.env.example` (54) · `.gitignore` (29) · `.npmrc` (6) · `AGENTS.md` (113) · `astro.config.mjs` (67) · `opencode.json` (4) · `package.json` (48) · `playwright.config.ts` (87) · `playwright.demo.config.ts` (74) · `playwright.manual.config.ts` (68) · `playwright.movil.config.ts` (79) · `tsconfig.json` (13) · `vercel.json` (9)
+`.env.example` (54) · `.gitignore` (29) · `.npmrc` (6) · `AGENTS.md` (114) · `astro.config.mjs` (67) · `opencode.json` (4) · `package.json` (48) · `playwright.config.ts` (98) · `playwright.demo.config.ts` (74) · `playwright.manual.config.ts` (68) · `playwright.movil.config.ts` (79) · `tsconfig.json` (13) · `vercel.json` (9)
 
 ## `src/`
 
@@ -43,7 +43,7 @@ Archivos sueltos en la raíz:
 | `src/components/` | 30 |
 | `src/config/` | 4 |
 | `src/layouts/` | 3 |
-| `src/lib/` | 28 |
+| `src/lib/` | 31 |
 | `src/pages/` | 36 |
 | `src/scripts/` | 5 |
 | `src/styles/` | 6 |
@@ -51,7 +51,7 @@ Archivos sueltos en la raíz:
 
 ## `src/lib/` — dominio
 
-`admin.ts` (28) · `citas.ts` (223) · `cobranza.ts` (106) · `consultorios.ts` (221) · `contacto-directo.ts` (112) · `expediente.ts` (208) · `formato.ts` (145) · `historia-clinica.ts` (483) · `horario.ts` (109) · `metricas.ts` (199) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (332) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
+`admin.ts` (28) · `citas.ts` (223) · `cobranza.ts` (106) · `consultorios.ts` (221) · `contacto-directo.ts` (112) · `expediente.ts` (208) · `formato.ts` (145) · `historia-clinica.ts` (483) · `horario.ts` (109) · `metricas.ts` (199) · `ocupacion.ts` (49) · `pacientes.ts` (323) · `paginacion.ts` (71) · `pagos.ts` (332) · `panel.ts` (39) · `recibo-pdf.ts` (288) · `roles.ts` (64) · `seguimiento.ts` (147) · `solicitudes.ts` (176) · `tiempo.ts` (218) · `validate.ts` (73)
 
 ## `src/lib/supabase/` — clientes y tipos
 
@@ -59,7 +59,7 @@ Archivos sueltos en la raíz:
 
 ## `src/lib/google/` — Calendar
 
-`almacen.ts` (214) · `calendario.ts` (255) · `cripto.ts` (82) · `plan.ts` (39) · `sincronizar.ts` (157)
+`almacen.ts` (214) · `calendario.ts` (372) · `cripto.ts` (82) · `externos.ts` (129) · `lectura.ts` (68) · `plan.ts` (39) · `sincronizar.ts` (157)
 
 ## `src/components/` — landing
 
@@ -79,7 +79,7 @@ Archivos sueltos en la raíz:
 
 ## `e2e/`
 
-`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (365) · `cobranza.spec.ts` (78) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `expediente.spec.ts` (129) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (273) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (174) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (146) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
+`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (365) · `cobranza.spec.ts` (78) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `expediente.spec.ts` (129) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (446) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (174) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (146) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
 
 ## `docs/panel/`
 

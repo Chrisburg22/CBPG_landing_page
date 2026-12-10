@@ -2,7 +2,8 @@
 
 Landing pública y panel interno de un consultorio de ortodoncia. Astro 7
 (`output: 'static'` + adaptador de Vercel), Supabase (Auth + Postgres con RLS) y
-Google Calendar como espejo opcional de la agenda. UI, comentarios y documentos
+Google Calendar como espejo opcional de la agenda (se escriben las citas y se
+leen los eventos del calendario compartido). UI, comentarios y documentos
 en español.
 
 **El mapa completo está en la bóveda:** `vault/00-Inicio/Boveda CBPG.md`. Lee
@@ -82,8 +83,8 @@ hay API JSON propia salvo `/api/contact` y `GET /admin/agenda/ocupacion`.
   memoria).
 - Las filas de prueba llevan prefijo `E2E ` y se limpian en `global-setup.ts`.
 - Vídeo encendido por defecto; `PW_VIDEO=0` o `pnpm test:e2e:sin-video` lo apaga.
-- `pnpm test:movil` y `pnpm manual` anulan las credenciales de Google para no
-  crear eventos reales. No las corras con `GOOGLE_*` puestas.
+- Los tres configs de Playwright anulan las credenciales de Google para no
+  crear eventos en el calendario compartido real ni depender de lo que tenga.
 
 ## Bóveda Obsidian (`vault/`)
 

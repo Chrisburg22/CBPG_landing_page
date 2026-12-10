@@ -65,8 +65,8 @@ reutilizado arrastraría la cuota gastada de la corrida anterior. Se le pasa
 
 **Dos archivos no tocan el navegador.** `google.spec.ts` prueba el adaptador de
 Google Calendar contra un `fetch` simulado —creación, actualización,
-cancelación, error de Google, caída de red— y las conversiones de hora de la
-agenda. `roles.spec.ts` empieza comprobando `puedeVer()` sin sesión. Usan
+cancelación, lectura del calendario compartido, error de Google, caída de
+red— y las conversiones de hora de la agenda. `roles.spec.ts` empieza comprobando `puedeVer()` sin sesión. Usan
 Playwright como ejecutor de pruebas, nada más: así no hace falta una cuenta de
 Google por cada quien corra la suite.
 

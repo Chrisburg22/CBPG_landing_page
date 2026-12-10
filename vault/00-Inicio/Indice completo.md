@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: adff84030736
-actualizado: 2026-11-04
+hash: 5920efe9362a
+actualizado: 2026-12-10
 tags:
   - indice
   - generado
@@ -31,7 +31,7 @@ título visible. Las notas `generado` no se editan a mano.
 ## 02-Panel
 
 - [[Acceso y roles]] — Cómo se entra al panel, qué ve cada rol y dónde está la barrera real.
-- [[Google Calendar]] — Integración opcional con Google Calendar, cifrado de tokens y estados de sincronización.
+- [[Google Calendar]] — Integración opcional con el calendario compartido de Google (escritura de citas y lectura de eventos), cifrado de tokens y estados de sincronización.
 - [[Pacientes y cobranza]] — Fichas, plan de tratamiento, cuotas derivadas, pagos y recordatorios de cobro.
 - [[Prospectos y agenda]] — Estados del prospecto, seguimiento, agenda, asistencia y conversión a paciente.
 - [[Rutas del panel]] — Rutas, prerender y acceso.

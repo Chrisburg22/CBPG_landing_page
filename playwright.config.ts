@@ -73,6 +73,17 @@ export default defineConfig({
       ASTRO_DEV_BACKGROUND: '0',
       // Tapa la barra de pestañas del panel en anchos de teléfono.
       ASTRO_DEV_TOOLBAR: '0',
+      // Sin credenciales de Google, igual que en los configs de móvil y del
+      // manual. La integración está conectada al calendario compartido real
+      // de la doctora: con las credenciales puestas, cada cita «E2E» que crea
+      // la suite se copiaría allí, y la limpieza solo borra la fila en
+      // Supabase, no el evento en Google. Tampoco debe LEERLO: la agenda
+      // pintaría eventos reales y las pruebas dependerían de su calendario.
+      // El adaptador se prueba aparte, contra un fetch simulado
+      // (`google.spec.ts`).
+      GOOGLE_CLIENT_ID: '',
+      GOOGLE_CLIENT_SECRET: '',
+      GOOGLE_TOKEN_KEY: '',
     },
     url: BASE_URL,
     // Nunca reutilizar: el limitador por IP de /api/contact vive en memoria del
