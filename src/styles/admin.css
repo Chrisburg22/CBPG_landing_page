@@ -188,7 +188,11 @@ body.admin {
 /* En un teléfono de 320 px cinco pestañas dejan 62 px cada una: la etiqueta
    más larga necesita un punto menos para no cortarse. */
 @media (max-width: 380px) {
-  .nav-panel__enlace { font-size: var(--text-2xs); letter-spacing: -0.02em; }
+  /* Solo el punto menos no bastaba: «Prospectos» medía 60 px en una pestaña de
+     50 y salía como «Prospe…». Se le devuelve el aire de los lados a la etiqueta. */
+  .nav-panel { padding-inline: 2px; }
+  .nav-panel__lista { gap: 2px; }
+  .nav-panel__enlace { font-size: var(--text-2xs); letter-spacing: -0.02em; padding-inline: 0; }
 }
 
 /* ---------- Barra superior ---------- */
@@ -872,6 +876,9 @@ body.admin {
 .kpi__v small { font-size: 16px; font-weight: 500; color: var(--ink-soft); }
 .kpi__d { font-size: 13px; color: var(--ink-soft); }
 .kpi__d--peligro { color: var(--bad-700); font-weight: 600; }
+/* «Editar plan» es un enlace de una línea (20 px): el relleno con margen negativo
+   amplía el área táctil sin mover nada de la tarjeta. */
+a.kpi__d { display: inline-block; padding-block: 12px; margin-block: -12px; }
 @media (max-width: 939px) {
   .kpis, .kpis--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
   .kpi:nth-child(odd) { border-left: 0; padding-left: 0; }
@@ -1254,6 +1261,11 @@ body.admin {
   font-size: 14.5px;
   color: var(--ink);
 }
+/* El botón del filtro queda a la izquierda de la fila: anclar la lista a su
+   borde derecho la sacaba de la pantalla por la izquierda en 320 px. */
+@media (max-width: 719px) {
+  .menu__lista { right: auto; left: 0; max-width: calc(100vw - 32px); }
+}
 .menu__lista a:hover { background: var(--bg); }
 .menu__lista a[aria-current='true'] { background: var(--teal-100); color: var(--teal-600); font-weight: 600; }
 
@@ -1544,3 +1556,8 @@ a.paginacion__enlace:hover { border-color: var(--ink); }
   padding: 5px 11px; min-height: 32px; font-size: 13px; cursor: pointer;
 }
 .chip-rapido:hover { border-color: var(--teal-200); background: var(--teal-100); }
+/* Con el dedo, 32 px de alto es un blanco difícil: se sube a 44 px solo con
+   puntero táctil para no engordar la fila en escritorio. */
+@media (pointer: coarse) {
+  .chip-rapido { min-height: var(--control); padding-inline: 14px; }
+}

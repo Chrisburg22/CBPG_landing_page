@@ -27,6 +27,25 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-09 — Auditoría responsive de landing y panel
+
+- **Objetivo**: que landing y panel se vean bien de 320 a 1920 px.
+- **Cambios**: `global.css` (el botón `.nav__cta-movil` se veía en escritorio y
+  empujaba «Agendar cita» fuera de pantalla; logo con área táctil de 44 px;
+  subtítulo a 10.5 px), `landing.css` (etiquetas de 10 a 10.5 px), `admin.css`
+  (menú «Origen» anclado a la izquierda en móvil, pestañas de 320 px sin
+  cortar «Prospectos», chips de evolución y «Editar plan» con blanco táctil de
+  44 px) y `recibo.css` (etiquetas de 10 a 11 px).
+- **Decisión**: un `display: none` de una clase suelta pierde contra `.btn` de
+  `ui.css`; los ocultos de la barra llevan `.nav__links` delante.
+- **Verificación**: barrido con Playwright en 10 anchos sin scroll horizontal
+  (landing, legales, 404, login); panel revisado con sesión real en 320/390/768/
+  1024/1440 en inicio, agenda, prospectos, pacientes (ficha, plan, historia,
+  evolución, consentimiento), pagos, recibo, consultorios y formularios nuevos.
+  `pnpm check`, `pnpm build` y `pnpm verify:build` pasan.
+- **Pendiente**: sin datos no se vieron el detalle de prospecto ni de cita; los
+  checkboxes nativos de 13 px dependen de que su etiqueta sea el área táctil.
+
 ## 2026-12-07 — Consultorios que no aparecían al registrar un pago
 
 - **Objetivo**: que el selector de consultorio del pago ofrezca todos y no se pierda en silencio.

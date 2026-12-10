@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 703c420a0fe3
-actualizado: 2026-12-08
+hash: eb3d6f53c321
+actualizado: 2026-12-09
 tags:
   - proyecto
   - generado
@@ -79,7 +79,7 @@ Archivos sueltos en la raíz:
 
 ## `e2e/`
 
-`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (350) · `cobranza.spec.ts` (78) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `expediente.spec.ts` (129) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (273) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (172) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (146) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
+`acceso.spec.ts` (59) · `agenda.spec.ts` (249) · `apoyo.ts` (365) · `cobranza.spec.ts` (78) · `conversion.spec.ts` (181) · `demo.spec.ts` (78) · `expediente.spec.ts` (129) · `formulario.spec.ts` (102) · `global-setup.ts` (12) · `google.spec.ts` (273) · `navegacion.spec.ts` (82) · `pagos.spec.ts` (174) · `panel.spec.ts` (246) · `pwa.spec.ts` (152) · `roles.spec.ts` (146) · `seguridad.spec.ts` (126) · `tablero.spec.ts` (153)
 
 ## `docs/panel/`
 
