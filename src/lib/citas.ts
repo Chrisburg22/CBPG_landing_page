@@ -70,6 +70,24 @@ export function listarDelDia(supabase: Cliente, dia: string, filtro: FiltroAgend
   return listarEntre(supabase, dia, dia, filtro);
 }
 
+/** Próximas citas vivas de un consultorio, de ahora en adelante. */
+export async function proximasDelConsultorio(
+  supabase: Cliente,
+  consultorioId: string,
+  limite = 8
+): Promise<Cita[]> {
+  const { data, error } = await supabase
+    .from('citas')
+    .select('*')
+    .eq('consultorio_id', consultorioId)
+    .in('estado', ['programada', 'confirmada'])
+    .gte('inicia_en', new Date().toISOString())
+    .order('inicia_en', { ascending: true })
+    .limit(limite);
+  if (error) throw new Error(`No se pudo cargar la agenda del consultorio: ${error.message}`);
+  return (data ?? []) as Cita[];
+}
+
 export async function obtener(supabase: Cliente, id: string): Promise<Cita | null> {
   const { data, error } = await supabase.from('citas').select('*').eq('id', id).maybeSingle();
   if (error) throw new Error(`No se pudo cargar la cita: ${error.message}`);

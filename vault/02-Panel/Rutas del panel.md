@@ -1,8 +1,8 @@
 ---
 tipo: generado
 generado_por: scripts/vault/vault.py
-hash: 7df9a9fd1237
-actualizado: 2026-12-07
+hash: f81450ce9a9e
+actualizado: 2026-12-08
 tags:
   - panel
   - generado
@@ -15,7 +15,7 @@ tags:
 Rutas de `src/pages/`, su tipo, si se renderizan en el servidor y quién
 puede verlas. Se genera desde los archivos y desde `src/lib/roles.ts`.
 
-- **35 rutas**: 29 de panel, 2 de API, 4 públicas.
+- **36 rutas**: 30 de panel, 2 de API, 4 públicas.
 - **0 rutas de panel/API sin `prerender = false`.** Si hay alguna, el panel quedaría público.
 - `doctora + recepción` = cualquier cuenta con fila en `admins`; RLS sigue
   decidiendo las filas.
@@ -31,6 +31,7 @@ puede verlas. Se genera desde los archivos y desde `src/lib/roles.ts`.
 | `/admin/auth/entrar` | endpoint | SSR | público | `src/pages/admin/auth/entrar.ts` |
 | `/admin/auth/salir` | endpoint | SSR | público | `src/pages/admin/auth/salir.ts` |
 | `/admin/componentes` | página | SSR | doctora + recepción | `src/pages/admin/componentes.astro` |
+| `/admin/consultorios/[id]` | página | SSR | doctora | `src/pages/admin/consultorios/[id].astro` |
 | `/admin/consultorios` | página | SSR | doctora | `src/pages/admin/consultorios/index.astro` |
 | `/admin` | página | SSR | doctora + recepción | `src/pages/admin/index.astro` |
 | `/admin/integracion/google/callback` | endpoint | SSR | doctora | `src/pages/admin/integracion/google/callback.ts` |
