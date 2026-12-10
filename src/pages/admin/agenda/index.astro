@@ -10,6 +10,9 @@ import {
 } from '@/lib/citas';
 import { sincronizacionActiva } from '@/lib/google/almacen';
 import { reintentar, sincronizar } from '@/lib/google/sincronizar';
+import { eventosDelCalendario } from '@/lib/google/lectura';
+import { ajenos, colocarEventos, type BloqueExterno } from '@/lib/google/externos';
+import type { EventoCalendario } from '@/lib/google/calendario';
 import { porSolicitud as pacienteDeSolicitud } from '@/lib/pacientes';
 import { esIdConsultorio, listar as listarConsultorios, nombresPorId } from '@/lib/consultorios';
 import { registrar } from '@/lib/seguimiento';
@@ -118,9 +121,11 @@ let integracionActiva = false;
 let elegida: Cita | null = null;
 let yaPaciente: { id: string; nombre: string } | null = null;
 let fallo: string | null = null;
+let eventosGoogle: EventoCalendario[] = [];
+let errorGoogle = '';
 
 try {
-  const [lista, semana, pendientes, activa, cita, todosConsultorios] = await Promise.all([
+  const [lista, semana, pendientes, activa, cita, todosConsultorios, lectura] = await Promise.all([
     listarEntre(supabase, primerDia, ultimoDia),
     // Para el selector de días del teléfono: cuántas citas tiene cada día.
     vista === 'semana' ? Promise.resolve(null) : listarEntre(supabase, lunes, sumarDias(lunes, 5)),
@@ -128,7 +133,12 @@ try {
     sincronizacionActiva(),
     citaParam ? obtenerCita(supabase, citaParam) : Promise.resolve(null),
     listarConsultorios(supabase),
+    // El calendario compartido de la doctora, en paralelo con todo lo demás.
+    // No lanza: si Google falla o tarda, la agenda sale igual y lo avisa.
+    eventosDelCalendario(primerDia, ultimoDia),
   ]);
+  eventosGoogle = lectura.eventos;
+  errorGoogle = lectura.error;
   consultorios = todosConsultorios;
   todas = lista;
   semanaEntera = semana ?? lista;
@@ -171,12 +181,29 @@ function enlace(cambios: Record<string, string | undefined>): string {
   return `/admin/agenda${cadena ? `?${cadena}` : ''}`;
 }
 
+/**
+ * Lo que hay en el calendario compartido y no es una cita del panel: comidas,
+ * congresos, citas apuntadas directamente en Google. Se pinta en la rejilla
+ * para que nadie agende encima, pero no se cuenta como cita ni se filtra.
+ */
+const externos = ajenos(eventosGoogle, todas.map((c) => c.google_evento_id));
+
 /** Las citas colocadas en la rejilla de cada día visible. */
-const columnas = (vista === 'semana' ? diasSemana : [dia]).map((d) => ({
-  dia: d,
-  ...colocar(citas.filter((c) => diaEnMexico(c.inicia_en) === d), d),
-  cerrado: cerradoDesde(d),
-}));
+const columnas = (vista === 'semana' ? diasSemana : [dia]).map((d) => {
+  const google = colocarEventos(externos, d);
+  return {
+    dia: d,
+    ...colocar(citas.filter((c) => diaEnMexico(c.inicia_en) === d), d),
+    cerrado: cerradoDesde(d),
+    google: google.bloques,
+    todoElDia: google.todoElDia,
+  };
+});
+const tituloEvento = (e: EventoCalendario) => e.titulo || 'Ocupado';
+const claseExterno = (b: BloqueExterno) =>
+  ['bloque', 'bloque--google', b.corto ? 'bloque--corto' : '', b.evento.ocupa ? '' : 'bloque--libre']
+    .filter(Boolean)
+    .join(' ');
 const fuera: Cita[] = [
   ...columnas.flatMap((c) => c.fuera),
   // El domingo no tiene columna: sus citas van directas a la lista.
@@ -369,6 +396,36 @@ const claseBloque = (b: Bloque) =>
     }
   </nav>
 
+  {
+    errorGoogle && (
+      <p class="aviso aviso--aviso" role="status">
+        <Icono nombre="alerta" />
+        <span class="aviso__texto">
+          No se pudieron leer los eventos de Google Calendar. La agenda muestra solo las citas del panel.
+        </span>
+      </p>
+    )
+  }
+  {
+    columnas.some((c) => c.todoElDia.length > 0) && (
+      <div class="aviso aviso--info" data-google-todo-el-dia>
+        <Icono nombre="agenda" />
+        <span class="aviso__texto">
+          <b>Todo el día en Google Calendar</b>
+          {columnas
+            .filter((c) => c.todoElDia.length > 0)
+            .map((c, i) => (
+              <>
+                {i === 0 ? ' · ' : '; '}
+                {vista === 'semana' && `${diaCortoConNumero(c.dia)}: `}
+                {c.todoElDia.map(tituloEvento).join(', ')}
+              </>
+            ))}
+        </span>
+      </div>
+    )
+  }
+
   <div class="agenda-layout">
     <div class="columna" style="gap: 12px">
       <section
@@ -408,6 +465,24 @@ const claseBloque = (b: Bloque) =>
                     Cerrado
                   </div>
                 )}
+                {col.google.map((b) => (
+                  <a
+                    class={claseExterno(b)}
+                    style={`top: ${b.top}%; height: ${b.alto}%`}
+                    href={b.evento.enlace || undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-google={b.evento.id}
+                    title={`${tituloEvento(b.evento)} · Google Calendar`}
+                  >
+                    <span class="bloque__t">
+                      {b.desde}
+                      {!b.corto && `–${b.hasta}`}
+                    </span>
+                    <span class="bloque__n">{tituloEvento(b.evento)}</span>
+                    {!b.corto && <span class="bloque__s">Google Calendar</span>}
+                  </a>
+                ))}
                 {col.bloques.map((b) => (
                   <a
                     class={claseBloque(b)}
@@ -473,6 +548,14 @@ const claseBloque = (b: Bloque) =>
           <i style="background: repeating-linear-gradient(135deg, var(--neutral-50) 0 3px, var(--surface) 3px 6px); border-color: var(--line)" />
           Cancelada
         </span>
+        {
+          externos.length > 0 && (
+            <span>
+              <i style="background: var(--surface); border-color: var(--line-strong); border-left: 3px solid var(--ink-soft)" />
+              Google Calendar
+            </span>
+          )
+        }
       </div>
     </div>
 

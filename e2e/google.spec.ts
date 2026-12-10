@@ -5,11 +5,15 @@ import {
   crearEvento,
   ErrorGoogle,
   listarCalendarios,
+  listarEventos,
+  ORIGEN_PANEL,
+  type EventoCalendario,
   refrescarToken,
   urlDeAutorizacion,
   type Buscador,
 } from '../src/lib/google/calendario';
 import { planDeSincronizacion } from '../src/lib/google/plan';
+import { ajenos, colocarEventos, ocupacionDeEventos, tramoDelDia } from '../src/lib/google/externos';
 import { deMexicoAIso, diaEnMexico, finDeCita, limitesDelDia, lunesDeLaSemana } from '../src/lib/tiempo';
 
 /**
@@ -91,6 +95,8 @@ test.describe('adaptador de Google Calendar', () => {
     expect(llamada.cuerpo).toMatchObject({
       summary: 'Valoración · Ana',
       start: { dateTime: '2026-09-11T16:30:00.000Z', timeZone: 'America/Mexico_City' },
+      // La marca que permite reconocerla al leer el calendario.
+      extendedProperties: { private: { origen: ORIGEN_PANEL } },
     });
   });
 
@@ -269,5 +275,172 @@ test.describe('horas de la agenda', () => {
 
   test('el fin de la cita es el inicio más su duración', () => {
     expect(finDeCita('2026-09-11T22:30:00.000Z', 45)).toBe('2026-09-11T23:15:00.000Z');
+  });
+});
+
+test.describe('leer el calendario compartido', () => {
+  const CAL = 'consultorio@group.calendar.google.com';
+
+  test('pide los eventos del rango, expandidos y sin descripción', async () => {
+    const { buscar, llamadas } = simular([json({ items: [] })]);
+    await listarEventos(buscar, {
+      token: 'tok',
+      calendarioId: CAL,
+      desde: '2026-09-11T06:00:00.000Z',
+      hasta: '2026-09-12T06:00:00.000Z',
+    });
+
+    const llamada = llamadas[0]!;
+    expect(llamada.metodo).toBe('GET');
+    expect(llamada.autorizacion).toBe('Bearer tok');
+    const url = new URL(llamada.url);
+    expect(url.pathname).toContain(`/calendars/${encodeURIComponent(CAL)}/events`);
+    expect(url.searchParams.get('timeMin')).toBe('2026-09-11T06:00:00.000Z');
+    expect(url.searchParams.get('timeMax')).toBe('2026-09-12T06:00:00.000Z');
+    // Sin esto, un evento que se repite cada martes llega una sola vez.
+    expect(url.searchParams.get('singleEvents')).toBe('true');
+    // La descripción puede llevar datos de pacientes: ni se pide.
+    expect(url.searchParams.get('fields')).not.toContain('description');
+  });
+
+  test('convierte cada clase de evento y descarta los cancelados', async () => {
+    const { buscar } = simular([
+      json({
+        items: [
+          {
+            id: 'comida',
+            summary: ' Comida ',
+            start: { dateTime: '2026-09-11T14:00:00-06:00' },
+            end: { dateTime: '2026-09-11T15:00:00-06:00' },
+            htmlLink: 'https://calendar.google.com/x',
+          },
+          { id: 'congreso', summary: 'Congreso', start: { date: '2026-09-11' }, end: { date: '2026-09-12' } },
+          {
+            id: 'privado',
+            summary: 'Médico personal',
+            visibility: 'private',
+            start: { dateTime: '2026-09-11T10:00:00-06:00' },
+            end: { dateTime: '2026-09-11T11:00:00-06:00' },
+          },
+          {
+            id: 'libre',
+            summary: 'Recordatorio',
+            transparency: 'transparent',
+            start: { dateTime: '2026-09-11T12:00:00-06:00' },
+            end: { dateTime: '2026-09-11T12:30:00-06:00' },
+          },
+          {
+            id: 'cita',
+            summary: 'Control · Ana',
+            extendedProperties: { private: { origen: ORIGEN_PANEL } },
+            start: { dateTime: '2026-09-11T16:00:00-06:00' },
+            end: { dateTime: '2026-09-11T16:30:00-06:00' },
+          },
+          { id: 'borrado', status: 'cancelled' },
+        ],
+      }),
+    ]);
+
+    const eventos = await listarEventos(buscar, { token: 't', calendarioId: CAL, desde: 'a', hasta: 'b' });
+    const porId = Object.fromEntries(eventos.map((e) => [e.id, e]));
+
+    expect(Object.keys(porId)).toEqual(['comida', 'congreso', 'privado', 'libre', 'cita']);
+    expect(porId.comida).toMatchObject({ titulo: 'Comida', todoElDia: false, ocupa: true, delPanel: false });
+    expect(porId.congreso).toMatchObject({ todoElDia: true, desde: '2026-09-11', hasta: '2026-09-12' });
+    // Lo que Google oculta, el panel no lo enseña.
+    expect(porId.privado!.titulo).toBe('');
+    expect(porId.libre!.ocupa).toBe(false);
+    expect(porId.cita!.delPanel).toBe(true);
+  });
+
+  test('sigue las páginas hasta el final', async () => {
+    const { buscar, llamadas } = simular([
+      json({ items: [{ id: 'a', start: { date: '2026-09-11' }, end: { date: '2026-09-12' } }], nextPageToken: 'p2' }),
+      json({ items: [{ id: 'b', start: { date: '2026-09-11' }, end: { date: '2026-09-12' } }] }),
+    ]);
+    const eventos = await listarEventos(buscar, { token: 't', calendarioId: CAL, desde: 'a', hasta: 'b' });
+    expect(eventos.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(new URL(llamadas[1]!.url).searchParams.get('pageToken')).toBe('p2');
+  });
+
+  test('un 401 al leer pide reconectar', async () => {
+    const { buscar } = simular([json({ error: { message: 'Invalid Credentials' } }, 401)]);
+    const error = await listarEventos(buscar, { token: 't', calendarioId: CAL, desde: 'a', hasta: 'b' }).catch(
+      (e: unknown) => e
+    );
+    expect(error).toBeInstanceOf(ErrorGoogle);
+    expect((error as ErrorGoogle).reautenticar).toBe(true);
+  });
+});
+
+test.describe('eventos de Google en la agenda', () => {
+  const evento = (cambios: Partial<EventoCalendario>): EventoCalendario => ({
+    id: 'e',
+    titulo: 'Evento',
+    todoElDia: false,
+    desde: '2026-09-11T14:00:00-06:00',
+    hasta: '2026-09-11T15:00:00-06:00',
+    ocupa: true,
+    delPanel: false,
+    enlace: '',
+    ...cambios,
+  });
+
+  test('una cita del panel no se cuenta otra vez como evento de Google', () => {
+    const lista = [
+      evento({ id: 'marcado', delPanel: true }),
+      // Creado antes de que existiera la marca: se reconoce por el id guardado.
+      evento({ id: 'antiguo' }),
+      evento({ id: 'comida' }),
+    ];
+    expect(ajenos(lista, ['antiguo', '']).map((e) => e.id)).toEqual(['comida']);
+  });
+
+  test('el tramo se mide en hora de México', () => {
+    // 14:00–15:00 en Ciudad de México = minutos 840–900 del día.
+    expect(tramoDelDia(evento({}), '2026-09-11')).toEqual({ inicio: 840, fin: 900 });
+    // El mismo evento escrito en UTC cae igual.
+    expect(
+      tramoDelDia(evento({ desde: '2026-09-11T20:00:00Z', hasta: '2026-09-11T21:00:00Z' }), '2026-09-11')
+    ).toEqual({ inicio: 840, fin: 900 });
+    expect(tramoDelDia(evento({}), '2026-09-12')).toBeNull();
+  });
+
+  test('un evento que cruza la medianoche se reparte entre los dos días', () => {
+    const noche = evento({ desde: '2026-09-11T22:00:00-06:00', hasta: '2026-09-12T02:00:00-06:00' });
+    expect(tramoDelDia(noche, '2026-09-11')).toEqual({ inicio: 1320, fin: 1440 });
+    expect(tramoDelDia(noche, '2026-09-12')).toEqual({ inicio: 0, fin: 120 });
+  });
+
+  test('todo el día: fin exclusivo, como lo manda Google', () => {
+    const dosDias = evento({ todoElDia: true, desde: '2026-09-11', hasta: '2026-09-13' });
+    expect(tramoDelDia(dosDias, '2026-09-11')).toEqual({ inicio: 0, fin: 1440 });
+    expect(tramoDelDia(dosDias, '2026-09-12')).toEqual({ inicio: 0, fin: 1440 });
+    expect(tramoDelDia(dosDias, '2026-09-13')).toBeNull();
+  });
+
+  test('lo marcado «Disponible» en Google no ocupa la franja', () => {
+    const huecos = ocupacionDeEventos(
+      [evento({ id: 'ocupa' }), evento({ id: 'libre', ocupa: false })],
+      '2026-09-11'
+    );
+    expect(huecos).toEqual([{ inicio: 840, fin: 900 }]);
+  });
+
+  test('en la rejilla se recorta a la jornada y lo de todo el día va aparte', () => {
+    const { bloques, todoElDia } = colocarEventos(
+      [
+        // 8:00–10:00: solo la hora de 9 a 10 cae en la jornada.
+        evento({ id: 'temprano', desde: '2026-09-11T08:00:00-06:00', hasta: '2026-09-11T10:00:00-06:00' }),
+        // 20:00–21:00: fuera de la jornada, no se dibuja.
+        evento({ id: 'noche', desde: '2026-09-11T20:00:00-06:00', hasta: '2026-09-11T21:00:00-06:00' }),
+        evento({ id: 'vacaciones', todoElDia: true, desde: '2026-09-11', hasta: '2026-09-12' }),
+      ],
+      '2026-09-11'
+    );
+    expect(bloques.map((b) => b.evento.id)).toEqual(['temprano']);
+    // Jornada de 9 a 19 = 600 min; una hora desde la apertura = 10 %.
+    expect(bloques[0]).toMatchObject({ top: 0, alto: 10, desde: '8:00', hasta: '10:00' });
+    expect(todoElDia.map((e) => e.id)).toEqual(['vacaciones']);
   });
 });

@@ -27,6 +27,25 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-10 — Leer el calendario compartido de Google en la agenda
+
+- **Objetivo**: que la agenda del panel muestre lo que la doctora apunta en su
+  calendario compartido de Google, no solo las citas creadas desde el panel.
+- **Cambios**: `listarEventos` y marca `ORIGEN_PANEL` en
+  `src/lib/google/calendario.ts`; `src/lib/google/externos.ts` (puro);
+  `src/lib/google/lectura.ts`; `src/lib/ocupacion.ts`. La agenda pinta los
+  eventos ajenos en la rejilla y los de todo el día en un aviso; la franja de
+  «Nueva cita» y `GET /admin/agenda/ocupacion` los cuentan como ocupado.
+  `playwright.config.ts` anula `GOOGLE_*`. Ver [[Google Calendar]].
+- **Decisión**: Google se lee en paralelo con Supabase, con límite de 4 s, y un
+  fallo nunca tumba la página. Las citas del panel se excluyen por marca de
+  origen y por `google_evento_id`. Privados se muestran como «Ocupado».
+- **Verificación**: `pnpm check`, `pnpm build`, `pnpm verify:build`;
+  `google.spec.ts` y `roles.spec.ts` (30 pasan). Las e2e con Supabase no se
+  corrieron: la sesión no tenía `.env`.
+- **Pendiente**: correr `pnpm test` completo con `.env`. Borrar a mano del
+  calendario los eventos «E2E» que dejaron corridas anteriores.
+
 ## 2026-12-10 — Merge de `main` y barra inferior con seis pestañas
 
 - **Objetivo**: poner la rama al día con `main` (PR #17 salía con conflictos) y

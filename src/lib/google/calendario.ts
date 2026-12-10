@@ -187,12 +187,23 @@ export interface EventoCita {
   zona: string;
 }
 
+/**
+ * La marca que deja el panel en los eventos que crea.
+ *
+ * Va en `extendedProperties.private`, que solo ve esta aplicación (no sale en
+ * la interfaz de Google ni la ve nadie con quien se comparta el calendario).
+ * Sirve para que, al LEER el calendario, una cita del panel no se cuente dos
+ * veces: una como cita y otra como «evento de Google».
+ */
+export const ORIGEN_PANEL = 'cbpg-panel';
+
 function cuerpoEvento(evento: EventoCita) {
   return {
     summary: evento.titulo,
     description: evento.descripcion,
     start: { dateTime: evento.inicia_en, timeZone: evento.zona },
     end: { dateTime: evento.termina_en, timeZone: evento.zona },
+    extendedProperties: { private: { origen: ORIGEN_PANEL } },
   };
 }
 
@@ -252,4 +263,110 @@ export async function cancelarEvento(
     if (e instanceof ErrorGoogle && (e.estado === 404 || e.estado === 410)) return;
     throw e;
   }
+}
+
+/* ----------------------------------------------------------------- Lectura */
+
+/**
+ * Un evento tal como está en el calendario compartido, sea del panel o no.
+ *
+ * Las horas llegan como Google las da: instante ISO para un evento con hora, y
+ * 'AAAA-MM-DD' (fin EXCLUSIVO) para uno de todo el día. Convertirlas a la
+ * agenda es cosa de `externos.ts`, que sí sabe de horas de México.
+ */
+export interface EventoCalendario {
+  id: string;
+  /** Vacío si el evento es privado: el panel no debe enseñar lo que Google oculta. */
+  titulo: string;
+  todoElDia: boolean;
+  desde: string;
+  hasta: string;
+  /** `false` si en Google está marcado como «Disponible»: no bloquea la agenda. */
+  ocupa: boolean;
+  /** `true` si lo creó el panel (lleva la marca `ORIGEN_PANEL`). */
+  delPanel: boolean;
+  enlace: string;
+}
+
+interface EventoGoogle {
+  id: string;
+  status?: string;
+  summary?: string;
+  visibility?: string;
+  transparency?: string;
+  htmlLink?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  extendedProperties?: { private?: Record<string, string> };
+}
+
+/** Tope de páginas: un día o una semana de consultorio caben de sobra en una. */
+const MAX_PAGINAS = 5;
+
+/**
+ * Los eventos del calendario entre dos instantes, ya expandidos.
+ *
+ * `singleEvents=true` convierte cada repetición de un evento recurrente en un
+ * evento suelto: sin eso, una comida de todos los martes llegaría una sola vez
+ * con la fecha de su primera aparición y no taparía nada.
+ *
+ * Solo lectura. No necesita permisos nuevos: `calendar.events` ya incluye leer.
+ */
+export async function listarEventos(
+  buscar: Buscador,
+  datos: { token: string; calendarioId: string; desde: string; hasta: string }
+): Promise<EventoCalendario[]> {
+  const eventos: EventoCalendario[] = [];
+  let pagina: string | undefined;
+
+  for (let i = 0; i < MAX_PAGINAS; i += 1) {
+    const parametros = new URLSearchParams({
+      timeMin: datos.desde,
+      timeMax: datos.hasta,
+      singleEvents: 'true',
+      orderBy: 'startTime',
+      maxResults: '250',
+      // Solo lo que el panel usa. La descripción NO se pide: puede llevar
+      // teléfonos o notas, y lo que no se pide no puede filtrarse por error.
+      fields:
+        'nextPageToken,items(id,status,summary,visibility,transparency,htmlLink,start,end,extendedProperties)',
+    });
+    if (pagina) parametros.set('pageToken', pagina);
+
+    const respuesta = await pedir<{ items?: EventoGoogle[]; nextPageToken?: string }>(
+      buscar,
+      `${API}/calendars/${encodeURIComponent(datos.calendarioId)}/events?${parametros.toString()}`,
+      { token: datos.token }
+    );
+
+    for (const item of respuesta.items ?? []) {
+      const evento = convertir(item);
+      if (evento) eventos.push(evento);
+    }
+
+    pagina = respuesta.nextPageToken;
+    if (!pagina) break;
+  }
+
+  return eventos;
+}
+
+function convertir(item: EventoGoogle): EventoCalendario | null {
+  if (item.status === 'cancelled') return null;
+  const todoElDia = !item.start?.dateTime && !!item.start?.date;
+  const desde = item.start?.dateTime ?? item.start?.date;
+  const hasta = item.end?.dateTime ?? item.end?.date;
+  if (!desde || !hasta) return null;
+
+  const privado = item.visibility === 'private' || item.visibility === 'confidential';
+  return {
+    id: item.id,
+    titulo: privado ? '' : (item.summary ?? '').trim(),
+    todoElDia,
+    desde,
+    hasta,
+    ocupa: item.transparency !== 'transparent',
+    delPanel: item.extendedProperties?.private?.origen === ORIGEN_PANEL,
+    enlace: item.htmlLink ?? '',
+  };
 }

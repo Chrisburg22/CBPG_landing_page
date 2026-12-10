@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import Icono from '@/components/admin/Icono.astro';
-import { aDuracion, crear, esTipoCita, listarDelDia, obtener as obtenerCita } from '@/lib/citas';
+import { aDuracion, crear, esTipoCita, obtener as obtenerCita } from '@/lib/citas';
 import { obtener as obtenerSolicitud, cambiarEstado } from '@/lib/solicitudes';
 import { obtener as obtenerPaciente } from '@/lib/pacientes';
 import { aConsultorioOpcional, deUnPaciente, listar as listarConsultorios } from '@/lib/consultorios';
@@ -11,7 +11,8 @@ import { sincronizacionActiva } from '@/lib/google/almacen';
 import { sincronizar } from '@/lib/google/sincronizar';
 import { APERTURA, CIERRE } from '@/lib/horario';
 import { iniciales } from '@/lib/formato';
-import { aCampoLocal, deMexicoAIso, diaEnMexico, diaLargo, partesEnMexico } from '@/lib/tiempo';
+import { aCampoLocal, deMexicoAIso, diaEnMexico, diaLargo } from '@/lib/tiempo';
+import { ocupacionDelDia, type Hueco } from '@/lib/ocupacion';
 import {
   ETIQUETA_ESTADO,
   ETIQUETA_TIPO_CITA,
@@ -165,17 +166,12 @@ const notaInicial = enviado?.nota ?? '';
  * pedir si se cambia la fecha.
  */
 const diaDeLaFranja = cuandoInicial.slice(0, 10);
-const ocupado = await listarDelDia(supabase, diaDeLaFranja)
-  .then((lista) =>
-    lista
-      .filter((c) => c.estado !== 'cancelada')
-      .map((c) => {
-        const { hora, minuto } = partesEnMexico(new Date(c.inicia_en));
-        const inicio = hora * 60 + minuto;
-        return { inicio, fin: inicio + c.duracion_min };
-      })
-  )
-  .catch(() => []);
+// Citas del panel + eventos del calendario compartido de Google, leídos en
+// paralelo. Si Google falla o tarda, la franja sale con lo del panel y lo dice.
+const { ocupado, google: errorGoogleFranja } = await ocupacionDelDia(supabase, diaDeLaFranja).catch(
+  () => ({ ocupado: [] as Hueco[], google: '' })
+);
+const hayGoogleEnFranja = ocupado.some((o) => o.origen === 'google');
 
 const JORNADA = (CIERRE - APERTURA) * 60;
 const pct = (minutos: number) =>
@@ -291,10 +287,14 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
             </span>
             <span class="tabla__sec" style="margin: 0">{APERTURA}:00 – {CIERRE}:00</span>
           </div>
-          <div class="ocupacion" data-ocupacion aria-hidden="true">
+          <div class="ocupacion" data-ocupacion data-sin-google={errorGoogleFranja ? '1' : undefined} aria-hidden="true">
             {
               ocupado.map((o) => (
-                <span class="ocupacion__ocupado" data-ocupado style={`left: ${pct(o.inicio)}%; width: ${pct(o.fin) - pct(o.inicio)}%`} />
+                <span
+                  class={`ocupacion__ocupado ${o.origen === 'google' ? 'ocupacion__ocupado--google' : ''}`}
+                  data-ocupado={o.origen}
+                  style={`left: ${pct(o.inicio)}%; width: ${pct(o.fin) - pct(o.inicio)}%`}
+                />
               ))
             }
             <span class="ocupacion__nueva" data-nueva />
@@ -305,7 +305,9 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
             }
           </div>
           <p class="field__ayuda" data-ocupacion-texto aria-live="polite">
-            Gris: ya ocupado. {ocupado.length === 0 ? 'Ese día no tiene citas.' : ''}
+            Gris: ya ocupado.{hayGoogleEnFranja && ' Rayado: evento del calendario de Google.'}
+            {ocupado.length === 0 ? ' Ese día no tiene citas.' : ''}
+            {errorGoogleFranja && ' No se pudo leer Google Calendar: solo se ven las citas del panel.'}
           </p>
         </div>
 
@@ -364,8 +366,13 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
       let ocupado = [...franja.querySelectorAll('[data-ocupado]')].map((el) => {
         const left = parseFloat(el.style.left);
         const width = parseFloat(el.style.width);
-        return { inicio: apertura * 60 + (left / 100) * jornada, fin: apertura * 60 + ((left + width) / 100) * jornada };
+        return {
+          inicio: apertura * 60 + (left / 100) * jornada,
+          fin: apertura * 60 + ((left + width) / 100) * jornada,
+          origen: el.dataset.ocupado || 'cita',
+        };
       });
+      let sinGoogle = !!franja.dataset.sinGoogle;
       let diaActual = (campoCuando.value || '').slice(0, 10);
 
       function pintar() {
@@ -386,10 +393,10 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
         nueva.classList.toggle('ocupacion__nueva--choca', choca);
         if (texto) {
           texto.textContent = choca
-            ? 'Rojo: se cruza con otra cita. Puedes guardarla igual si es a propósito.'
+            ? `Rojo: se cruza con ${ocupado.some((o) => o.origen === 'google' && inicio < o.fin && fin > o.inicio) ? 'un evento del calendario de Google' : 'otra cita'}. Puedes guardarla igual si es a propósito.`
             : fueraHorario
               ? 'Queda fuera del horario del consultorio.'
-              : 'Gris: ya ocupado. Arcilla: la cita que estás creando. No choca con nada.';
+              : `Gris: ya ocupado.${ocupado.some((o) => o.origen === 'google') ? ' Rayado: evento del calendario de Google.' : ''} Arcilla: la cita que estás creando. No choca con nada.${sinGoogle ? ' (No se pudo leer Google Calendar.)' : ''}`;
         }
       }
 
@@ -404,11 +411,12 @@ const activaGoogle = await sincronizacionActiva().catch(() => false);
           if (!r.ok) throw new Error(String(r.status));
           const datos = await r.json();
           ocupado = datos.ocupado ?? [];
+          sinGoogle = !!datos.googleError;
           for (const el of franja.querySelectorAll('[data-ocupado]')) el.remove();
           for (const o of ocupado) {
             const el = document.createElement('span');
-            el.className = 'ocupacion__ocupado';
-            el.dataset.ocupado = '';
+            el.className = o.origen === 'google' ? 'ocupacion__ocupado ocupacion__ocupado--google' : 'ocupacion__ocupado';
+            el.dataset.ocupado = o.origen ?? 'cita';
             el.style.left = `${pct(o.inicio)}%`;
             el.style.width = `${pct(o.fin) - pct(o.inicio)}%`;
             franja.prepend(el);

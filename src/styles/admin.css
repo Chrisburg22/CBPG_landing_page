@@ -1020,6 +1020,16 @@ a.kpi__d { display: inline-block; padding-block: 12px; margin-block: -12px; }
   color: var(--ink-soft);
 }
 .bloque--cancelada .bloque__n { text-decoration: line-through; color: var(--ink-soft); }
+.bloque--google {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  border-left: 3px solid var(--ink-soft);
+  color: var(--ink-soft);
+  z-index: 0;
+}
+.bloque--google .bloque__n { color: var(--ink-soft); font-weight: 500; }
+.bloque--google.bloque--libre { border-style: dashed; opacity: .75; }
+a.bloque--google:hover { color: var(--ink); }
 .bloque--elegido { box-shadow: 0 0 0 2px var(--teal-600), var(--shadow-md); z-index: 2; }
 .rejilla--semana .bloque { left: 4px; right: 4px; padding-inline: 8px; }
 .rejilla--semana .bloque__s,
@@ -1061,6 +1071,7 @@ a.kpi__d { display: inline-block; padding-block: 12px; margin-block: -12px; }
 .ocupacion { position: relative; height: 44px; border-radius: 10px; background: var(--bg-deep); overflow: hidden; }
 .ocupacion__ocupado, .ocupacion__nueva { position: absolute; top: 0; bottom: 0; }
 .ocupacion__ocupado { background: var(--line-strong); opacity: .35; }
+.ocupacion__ocupado--google { background: repeating-linear-gradient(135deg, var(--ink-soft) 0 4px, transparent 4px 8px); opacity: .45; }
 .ocupacion__nueva { top: 5px; bottom: 5px; background: var(--clay-500); border-radius: 6px; }
 .ocupacion__nueva--choca { background: var(--bad-700); }
 .ocupacion__marca { position: absolute; bottom: 2px; font-size: var(--text-2xs); color: var(--ink-soft); }
