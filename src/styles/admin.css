@@ -1642,3 +1642,33 @@ a.paginacion__enlace:hover { border-color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   .ocupacion[aria-busy='true']::after { display: none; }
 }
+
+/* «Agendado ese día» en el formulario de cita: citas del panel y eventos del
+   calendario compartido de Google, en orden de hora. */
+.agendado { margin-top: 16px; }
+.agendado__titulo { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.agendado__titulo::first-letter { text-transform: uppercase; }
+.agendado__lista { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.agendado__item {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--clay-500);
+  border-radius: 10px;
+}
+.agendado__item--google { border-left-color: var(--ink-soft); }
+.agendado__item--libre { border-style: dashed; opacity: .75; }
+.agendado__hora { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agendado__que { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agendado__origen { font-size: var(--text-2xs); color: var(--ink-soft); white-space: nowrap; }
+@media (max-width: 479px) {
+  .agendado__item { grid-template-columns: auto minmax(0, 1fr); }
+  .agendado__origen { grid-column: 1 / -1; }
+}
+.marca-cita, .marca-google { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--clay-500); vertical-align: middle; }
+.marca-google { background: var(--ink-soft); }

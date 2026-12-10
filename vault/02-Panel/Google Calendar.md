@@ -57,9 +57,16 @@ funciona igual: las citas quedan con `google_sync = 'desactivada'`.
   rejilla con estilo propio (borde gris, «Google Calendar») y abren el evento en
   Google. Los de todo el día van en un aviso encima de la rejilla. No cuentan
   como citas ni entran en los filtros.
-- **Nueva cita** (franja de ocupación y `GET /admin/agenda/ocupacion`): los
-  eventos ocupados salen rayados, y el aviso de choque dice si choca con un
-  evento de Google. La respuesta JSON da minutos y origen, nada de títulos.
+- **Nueva cita**: el calendario está **siempre visible** (selector en línea,
+  `data-ui="en-linea"`), no detrás de un campo que lo abre. Cada día lleva
+  puntos (arcilla: citas del panel; gris: eventos de Google) y las horas que ya
+  tienen algo salen rayadas. Debajo, «Agendado el …» lista lo del día elegido
+  con hora, título y origen. La franja de ocupación raya los eventos de Google
+  y el aviso de choque dice con qué choca.
+- `GET /admin/agenda/ocupacion?dia=AAAA-MM-DD` da lo del día con hora, título
+  y origen; `?mes=AAAA-MM` da cuántas citas y eventos hay cada día de las seis
+  semanas que dibuja el calendario. Títulos sí (es lo que ya se ve en la
+  agenda); notas, teléfonos y descripciones, nunca.
 - Una cita del panel **no se cuenta dos veces**: los eventos que crea el panel
   llevan `extendedProperties.private.origen = 'cbpg-panel'`, y además se
   descartan los ids guardados en `citas.google_evento_id` (para eventos creados
@@ -111,5 +118,6 @@ principal no las anulaba y dejó eventos de prueba en el calendario.
 | Sincronización y reintentos | `src/lib/google/sincronizar.ts` |
 | Lectura del calendario | `src/lib/google/lectura.ts` |
 | Eventos ajenos → agenda (puro) | `src/lib/google/externos.ts` |
-| Ocupación de un día (citas + Google) | `src/lib/ocupacion.ts` |
+| Ocupación de un día y resumen del mes (citas + Google) | `src/lib/ocupacion.ts` |
+| Calendario en línea y marcas | `src/scripts/ui/datepicker.ts` (`data-ui="en-linea"`, `uiAnotar`, `ui:mes`) |
 | Pantallas | `src/pages/admin/integracion/google.astro` y `google/` |
