@@ -27,6 +27,20 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-10 — Merge de `main` y barra inferior con seis pestañas
+
+- **Objetivo**: poner la rama al día con `main` (PR #17 salía con conflictos) y
+  comprobar que lo nuevo no rompe el responsive.
+- **Cambios**: merge de `origin/main` (módulo «Consultorio»). Los conflictos eran
+  solo de la bóveda: `Bitacora de sesiones.md` (se conservaron ambas entradas) y
+  `Mapa del repositorio.md` (generado: se tomó el de `main` y `pnpm boveda` lo
+  regeneró). En `admin.css`, la barra inferior compacta ahora cubre hasta 479 px
+  y por debajo de 340 px se desliza, porque la doctora ahora ve seis pestañas.
+- **Verificación**: `pnpm check`, `pnpm build`, `pnpm verify:build`; sin
+  recortes de etiqueta a 360, 390, 430 y 600 px.
+- **Pendiente**: a 320 px «Consultorio» queda fuera de la vista hasta deslizar
+  la barra; valorar acortar la etiqueta a «Consult.» o llevarla a un menú.
+
 ## 2026-12-09 — Skeletons y loaders
 
 - **Objetivo**: que ninguna espera quede muda.
