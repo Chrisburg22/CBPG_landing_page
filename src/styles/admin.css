@@ -185,10 +185,34 @@ body.admin {
   }
 }
 
-/* En un teléfono de 320 px cinco pestañas dejan 62 px cada una: la etiqueta
-   más larga necesita un punto menos para no cortarse. */
-@media (max-width: 380px) {
-  .nav-panel__enlace { font-size: var(--text-2xs); letter-spacing: -0.02em; }
+/* Con seis pestañas (la doctora ve «Consultorio») cada una mide ~62 px en un
+   teléfono de 390 px y ~53 px en uno de 320: la etiqueta más larga necesita un
+   punto menos para no cortarse. Antes el tope era 380 px y a 390 seguía
+   saliendo «Prospe…». */
+@media (max-width: 479px) {
+  /* Solo el punto menos no bastaba: «Prospectos» medía 60 px en una pestaña de
+     50 y salía como «Prospe…». Se le devuelve el aire de los lados a la etiqueta. */
+  .nav-panel { padding-inline: 2px; }
+  .nav-panel__lista { gap: 2px; }
+  .nav-panel__enlace { font-size: var(--text-2xs); letter-spacing: -0.02em; padding-inline: 0; }
+}
+
+/* «Consultorio» pide ~59 px y en 360 px la pestaña mide ~57: se aprieta el
+   tracking en todo el rango de la barra inferior compacta. */
+@media (max-width: 479px) {
+  .nav-panel__texto { letter-spacing: -0.045em; }
+}
+
+/* Por debajo de 340 px ya no caben ni así: la barra se desliza en vez de
+   cortar los nombres, con un mínimo de 56 px por pestaña. */
+@media (max-width: 339px) {
+  .nav-panel__lista {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .nav-panel__lista::-webkit-scrollbar { display: none; }
+  .nav-panel__lista > li { flex: 1 0 62px; scroll-snap-align: start; }
 }
 
 /* ---------- Barra superior ---------- */
@@ -872,6 +896,9 @@ body.admin {
 .kpi__v small { font-size: 16px; font-weight: 500; color: var(--ink-soft); }
 .kpi__d { font-size: 13px; color: var(--ink-soft); }
 .kpi__d--peligro { color: var(--bad-700); font-weight: 600; }
+/* «Editar plan» es un enlace de una línea (20 px): el relleno con margen negativo
+   amplía el área táctil sin mover nada de la tarjeta. */
+a.kpi__d { display: inline-block; padding-block: 12px; margin-block: -12px; }
 @media (max-width: 939px) {
   .kpis, .kpis--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
   .kpi:nth-child(odd) { border-left: 0; padding-left: 0; }
@@ -1254,6 +1281,11 @@ body.admin {
   font-size: 14.5px;
   color: var(--ink);
 }
+/* El botón del filtro queda a la izquierda de la fila: anclar la lista a su
+   borde derecho la sacaba de la pantalla por la izquierda en 320 px. */
+@media (max-width: 719px) {
+  .menu__lista { right: auto; left: 0; max-width: calc(100vw - 32px); }
+}
 .menu__lista a:hover { background: var(--bg); }
 .menu__lista a[aria-current='true'] { background: var(--teal-100); color: var(--teal-600); font-weight: 600; }
 
@@ -1544,3 +1576,58 @@ a.paginacion__enlace:hover { border-color: var(--ink); }
   padding: 5px 11px; min-height: 32px; font-size: 13px; cursor: pointer;
 }
 .chip-rapido:hover { border-color: var(--teal-200); background: var(--teal-100); }
+/* Con el dedo, 32 px de alto es un blanco difícil: se sube a 44 px solo con
+   puntero táctil para no engordar la fila en escritorio. */
+@media (pointer: coarse) {
+  .chip-rapido { min-height: var(--control); padding-inline: 14px; }
+}
+
+
+/* ---------- Carga entre pantallas ----------
+   Cada pantalla es una petición completa al servidor y consulta Supabase: con
+   mala señal tarda, y hasta ahora el panel se quedaba mudo. Al tocar un enlace
+   se dibuja una barra arriba y, si pasa de ~200 ms, el contenido se cambia por
+   un esqueleto. Las clases las pone el script de AdminLayout. */
+.carga-barra {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: calc(var(--z-nav) + 1);
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+.carga-barra.activa {
+  opacity: 1;
+  /* Avanza deprisa y se frena: nunca llega a 1 hasta que la página nueva reemplaza esta. */
+  transform: scaleX(0.85);
+  transition: transform 8s cubic-bezier(0.1, 0.7, 0.2, 1), opacity var(--dur-fast);
+}
+.admin-main[data-cargando] > :not(.esqueleto) { display: none; }
+.esqueleto { display: grid; gap: var(--space-5); }
+/* En una rejilla el 70 % del ancho es circular y el bloque se colapsa: ancho propio. */
+.esqueleto > .skeleton--titulo { justify-self: start; width: min(320px, 70vw); }
+.esqueleto__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.esqueleto__fila { display: grid; grid-template-columns: 40px minmax(0, 1fr) 80px; gap: var(--space-4); align-items: center; padding-block: var(--space-3); border-top: 1px solid var(--line); }
+@media (max-width: 719px) {
+  .esqueleto__kpis { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carga-barra.activa { transition: none; transform: scaleX(0.6); }
+}
+
+/* Franja de ocupación de «Nueva cita» mientras llega el día elegido. */
+.ocupacion[aria-busy='true'] { opacity: 0.6; }
+.ocupacion[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  transform: translateX(-100%);
+  animation: ui-shimmer 1.2s var(--ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocupacion[aria-busy='true']::after { display: none; }
+}

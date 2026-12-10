@@ -27,6 +27,56 @@ historial completo.
 - **Pendiente**: riesgos, datos que faltan, migraciones sin aplicar.
 ```
 
+## 2026-12-10 — Merge de `main` y barra inferior con seis pestañas
+
+- **Objetivo**: poner la rama al día con `main` (PR #17 salía con conflictos) y
+  comprobar que lo nuevo no rompe el responsive.
+- **Cambios**: merge de `origin/main` (módulo «Consultorio»). Los conflictos eran
+  solo de la bóveda: `Bitacora de sesiones.md` (se conservaron ambas entradas) y
+  `Mapa del repositorio.md` (generado: se tomó el de `main` y `pnpm boveda` lo
+  regeneró). En `admin.css`, la barra inferior compacta ahora cubre hasta 479 px
+  y por debajo de 340 px se desliza, porque la doctora ahora ve seis pestañas.
+- **Verificación**: `pnpm check`, `pnpm build`, `pnpm verify:build`; sin
+  recortes de etiqueta a 360, 390, 430 y 600 px.
+- **Pendiente**: a 320 px «Consultorio» queda fuera de la vista hasta deslizar
+  la barra; valorar acortar la etiqueta a «Consult.» o llevarla a un menú.
+
+## 2026-12-09 — Skeletons y loaders
+
+- **Objetivo**: que ninguna espera quede muda.
+- **Cambios**: `ui.css` (`.spinner`, `.cargando`, `.skeleton*`, `.sr-only`, sin
+  movimiento si se pide reducirlo), `admin.css` (barra `.carga-barra`, esqueleto
+  de página, franja de ocupación en carga), `AdminLayout.astro` (script: barra al
+  tocar un enlace del panel y esqueleto del contenido pasados ~200 ms),
+  `BookingForm.tsx` (botón con `aria-busy`), `nueva.astro` (ocupación del día) y
+  `recibo/[id].astro` (botón de compartir PDF).
+- **Decisión**: el panel navega con páginas completas, no hay streaming; el
+  esqueleto es genérico (título, tres tarjetas, filas) y solo anima
+  `transform`/`opacity`. Los enlaces a PDF e impresión no lo disparan.
+- **Verificación**: `pnpm check`; en el panel real la barra sale al instante, el
+  esqueleto a ~200 ms y ambos se limpian al llegar la página.
+- **Pendiente**: esqueletos específicos por pantalla; fotos de la landing aún
+  sin marcador de carga animado.
+
+## 2026-12-09 — Auditoría responsive de landing y panel
+
+- **Objetivo**: que landing y panel se vean bien de 320 a 1920 px.
+- **Cambios**: `global.css` (el botón `.nav__cta-movil` se veía en escritorio y
+  empujaba «Agendar cita» fuera de pantalla; logo con área táctil de 44 px;
+  subtítulo a 10.5 px), `landing.css` (etiquetas de 10 a 10.5 px), `admin.css`
+  (menú «Origen» anclado a la izquierda en móvil, pestañas de 320 px sin
+  cortar «Prospectos», chips de evolución y «Editar plan» con blanco táctil de
+  44 px) y `recibo.css` (etiquetas de 10 a 11 px).
+- **Decisión**: un `display: none` de una clase suelta pierde contra `.btn` de
+  `ui.css`; los ocultos de la barra llevan `.nav__links` delante.
+- **Verificación**: barrido con Playwright en 10 anchos sin scroll horizontal
+  (landing, legales, 404, login); panel revisado con sesión real en 320/390/768/
+  1024/1440 en inicio, agenda, prospectos, pacientes (ficha, plan, historia,
+  evolución, consentimiento), pagos, recibo, consultorios y formularios nuevos.
+  `pnpm check`, `pnpm build` y `pnpm verify:build` pasan.
+- **Pendiente**: sin datos no se vieron el detalle de prospecto ni de cita; los
+  checkboxes nativos de 13 px dependen de que su etiqueta sea el área táctil.
+
 ## 2026-12-08 — Módulo propio «Consultorio» en el panel
 
 - **Objetivo**: separar los consultorios en una sección propia de la navegación, en vez de una pantalla escondida tras el enlace «Administrar» de Pacientes.
